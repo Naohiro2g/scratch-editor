@@ -1097,6 +1097,8 @@ test('build dimension block offers standard refs and accepts reporters', t => {
     global.localStorage.clear();
     const blocks = new McRemote({});
     const info = blocks.getInfo();
+    t.match(info.menuIconURI, /^data:image\/png;base64,.+/);
+    t.match(info.blockIconURI, /^data:image\/png;base64,.+/);
     const setDimension = info.blocks.find(block => block.opcode === 'setDimension');
     t.equal(setDimension.arguments.DIMENSION.defaultValue, 'overworld');
     t.equal(info.menus.dimensions.acceptReporters, true);
@@ -3304,4 +3306,35 @@ test('B8 entity commands remain acknowledged in FAST and report invalid results 
     t.equal(blocks.entityPoseInfo({POSE: '⟦mcr-error:entity_not_found⟧', PROPERTY: 'x'}),
         '⟦mcr-error:entity_not_found⟧');
     t.equal(blocks.entityInfo({ENTITY_INFO: 'raw-uuid', PROPERTY: 'handle'}), '⟦mcr-error:invalid_params⟧');
+});
+
+test('connect block is hidden from palette without leading separator and tracks connecting state', async t => {
+    FakeWebSocket.instances = [];
+    global.localStorage.clear();
+    const runtime = newRuntime();
+    const blocks = new McRemote(runtime);
+    const info = blocks.getInfo();
+    const connectBlock = info.blocks.find(block => block.opcode === 'connect');
+    t.equal(connectBlock.hideFromPalette, true, 'connect block is hidden from the block palette');
+    const firstVisible = info.blocks.find(block => block === '---' || !block.hideFromPalette);
+    t.equal(firstVisible.opcode, 'setDimension', 'no leading separator precedes the first visible block');
+
+    const result = blocks.connect();
+    t.equal(latestObservation(runtime).status, 'disconnected');
+    t.equal(latestObservation(runtime).connecting, true, 'connecting is true while dialing');
+
+    const socket = FakeWebSocket.instances[0];
+    socket.fireOpen();
+    socket.fireMessage({jsonrpc: '2.0',
+        id: 1,
+        result: {
+            protocol: McRemote.PROTOCOL_VERSION,
+            mc_version: '1.21.11',
+            catalogHash: null,
+            world_constants: {y_sea: 63}
+        }});
+    await result;
+    t.equal(latestObservation(runtime).status, 'connected');
+    t.equal(latestObservation(runtime).connecting, false, 'connecting resets to false once connected');
+    t.end();
 });

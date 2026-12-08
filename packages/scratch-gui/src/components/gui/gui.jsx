@@ -167,6 +167,8 @@ const GUIComponent = props => {
         manuallySaveThumbnails,
         mcremoteConnectionTarget,
         mcremoteObservation,
+        onMcRemoteCancelConnect,
+        onMcRemoteConnect,
         onSetManualThumbnail,
         onSetManualThumbnailButtonClick,
         menuBarHidden,
@@ -476,10 +478,13 @@ const GUIComponent = props => {
                                         </Tab>
                                     </TabList>
                                     <WireScopePanel
+                                        connectionEnabled={getMcRemoteRuntimeConfig().connectionEnabled}
                                         connectionTarget={mcremoteConnectionTarget}
                                         snapshot={mcremoteObservation}
                                         colorMode={colorMode}
                                         wireScopeUrl={getMcRemoteRuntimeConfig().wireScopeUrl}
+                                        onCancelConnect={onMcRemoteCancelConnect}
+                                        onConnect={onMcRemoteConnect}
                                     />
                                 </Box>
                                 <TabPanel
@@ -646,6 +651,7 @@ GUIComponent.propTypes = {
     }),
     mcremoteObservation: PropTypes.shape({
         status: PropTypes.string,
+        connecting: PropTypes.bool,
         streamId: PropTypes.string,
         sourceKind: PropTypes.string,
         displayAlias: PropTypes.string,
@@ -676,6 +682,8 @@ GUIComponent.propTypes = {
             payload: PropTypes.shape({})
         }))
     }),
+    onMcRemoteCancelConnect: PropTypes.func,
+    onMcRemoteConnect: PropTypes.func,
     onSetManualThumbnail: PropTypes.func,
     onSetManualThumbnailButtonClick: PropTypes.func,
     menuBarHidden: PropTypes.bool,

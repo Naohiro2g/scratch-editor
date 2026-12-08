@@ -241,6 +241,31 @@ class VirtualMachine extends EventEmitter {
     }
 
     /**
+     * Load the McRemote extension if needed and connect to the selected target.
+     * @returns {Promise<void>} resolves once the connection handshake finishes.
+     */
+    connectMcRemote () {
+        const ensureLoaded = this.extensionManager.isExtensionLoaded('mcremote') ?
+            Promise.resolve() :
+            this.extensionManager.loadExtensionURL('mcremote');
+        return ensureLoaded.then(() => {
+            const serviceName = this.extensionManager._loadedExtensions.get('mcremote');
+            if (!serviceName) return Promise.resolve();
+            return centralDispatch.call(serviceName, 'connect');
+        });
+    }
+
+    /**
+     * Cancel an in-flight McRemote connection or pairing attempt.
+     * @returns {Promise<void>} resolves once cancellation completes.
+     */
+    cancelMcRemoteConnect () {
+        const serviceName = this.extensionManager._loadedExtensions.get('mcremote');
+        if (!serviceName) return Promise.resolve();
+        return centralDispatch.call(serviceName, 'cancelConnect');
+    }
+
+    /**
      * Set deployment-specific McRemote settings used by future connections.
      * @param {object} config Normalized runtime configuration.
      */

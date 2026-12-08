@@ -52,13 +52,51 @@ describe('WireScopePanel', () => {
     };
 
     test('renders the mini in the Japanese Hiragana locale', () => {
-        renderPanel({
+        const {rerenderPanel} = renderPanel({
+            status: 'disconnected',
+            sourceKind: 'scratch'
+        }, {}, 'ja-Hira');
+
+        expect(screen.getByRole('status', {name: 'じょうたい: まだ、せつぞくまえ'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'せつぞくする'})).toBeInTheDocument();
+
+        rerenderPanel({
             status: 'pairing',
             sourceKind: 'scratch',
             displayAlias: 'MOSS-ORBIT-27'
-        }, {}, 'ja-Hira');
+        });
 
         expect(screen.getByRole('status', {name: 'じょうたい: ペアリングまち'})).toBeInTheDocument();
+    });
+
+    test('renders English labels and inline button chip guidance', () => {
+        const {rerenderPanel} = renderPanel({
+            status: 'pairing',
+            sourceKind: 'scratch'
+        }, {connectionTarget: {sandboxRoute: 'minecraft'}}, 'en');
+
+        expect(screen.getByRole('status', {name: 'Status: Pairing'})).toBeInTheDocument();
+
+        rerenderPanel({
+            status: 'closed',
+            sourceKind: 'scratch'
+        });
+
+        expect(screen.getByRole('status', {name: 'Status: Disconnected'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Connect'})).toBeInTheDocument();
+
+        const alert = screen.getByText('Next step').closest('[role="alert"]');
+        expect(alert).toHaveTextContent('Click Connect again.');
+        expect(alert.querySelector('[data-inline-button-chip="true"]')).toHaveTextContent('Connect');
+
+        rerenderPanel({
+            status: 'connected',
+            connectionTarget: {sandboxRoute: 'minecraft'},
+            lastOperationError: {method: 'chat.post', message: 'boom'}
+        });
+
+        expect(screen.getByText('Unnecessary')).toBeInTheDocument();
+        expect(screen.getByText('Last error')).toBeInTheDocument();
     });
 
     const expand = () => {
@@ -89,14 +127,32 @@ describe('WireScopePanel', () => {
 
             rerenderPanel({
                 status: 'connected',
+                connectionTarget: {sandboxRoute: 'minecraft', label: 'Minecraft'},
+                hello: {
+                    protocol: '24.0.0',
+                    mc_version: '26.3',
+                    server: {name: 'McRemote', version: '2400.0.0'}
+                },
                 lastOperationErrorId: 1,
-                lastOperationError: {method: 'world.setBlock', code: -32000, reason: 'out_of_bounds'}
+                lastOperationError: {
+                    method: 'world.setBlock',
+                    origin: 'server',
+                    code: -32000,
+                    reason: 'out_of_bounds'
+                }
             });
             fireEvent.click(screen.getByText('エラーの詳細'));
             fireEvent.click(screen.getByRole('button', {name: 'コピー'}));
             await waitFor(() => expect(clipboard.writeText).toHaveBeenCalledTimes(2));
-            expect(JSON.parse(clipboard.writeText.mock.calls[1][0])).toEqual({
-                method: 'world.setBlock', code: -32000, reason: 'out_of_bounds', data: {}
+            const copied = clipboard.writeText.mock.calls[1][0];
+            expect(copied).toContain('指定した地点は世界の外です。');
+            expect(copied).toContain('method: world.setBlock');
+            expect(copied).toContain('origin: server');
+            expect(copied).toContain('server: McRemote / 2400.0.0 (protocol 24.0.0, mc 26.3)');
+            expect(copied).toContain('target: Minecraft - minecraft');
+            const jsonPart = copied.slice(copied.indexOf('\n\n') + 2);
+            expect(JSON.parse(jsonPart)).toEqual({
+                code: -32000, reason: 'out_of_bounds', data: {}
             });
             await screen.findByText('コピーしました');
         } finally {
@@ -113,16 +169,16 @@ describe('WireScopePanel', () => {
             const close = () => fireEvent.click(screen.getByRole('button', {name: 'WireScope mini を閉じる'}));
             close();
             rerenderPanel({...connected, lastOperationError, lastOperationErrorId: 1});
-            const error = screen.getByText('最後の操作エラー').parentElement;
+            const error = screen.getByText('最後に起きたエラー').parentElement;
             expect(error.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
             act(() => jest.advanceTimersByTime(3000));
             expect(error.querySelector('[aria-hidden="true"]')).toBeNull();
             close();
 
             rerenderPanel({...connected, lastOperationError: {...lastOperationError}, lastOperationErrorId: 1});
-            expect(screen.queryByText('最後の操作エラー')).not.toBeInTheDocument();
+            expect(screen.queryByText('最後に起きたエラー')).not.toBeInTheDocument();
             rerenderPanel({...connected, lastOperationError, lastOperationErrorId: 2});
-            expect(screen.getByText('最後の操作エラー').parentElement.querySelector('[aria-hidden="true"]'))
+            expect(screen.getByText('最後に起きたエラー').parentElement.querySelector('[aria-hidden="true"]'))
                 .toBeInTheDocument();
         } finally {
             jest.useRealTimers();
@@ -184,19 +240,26 @@ describe('WireScopePanel', () => {
     });
 
     test.each([
-        ['not_connected', 'まず「接続する」ブロックを実行してください。'],
-        ['connection_disabled', 'このショーケースページでは 接続先の操作が無効です。'],
-        ['token_expired', '「接続する」ブロックを実行し、もう一度ペアリングしてください。'],
-        ['protocol_mismatch', 'Scratch と mc-remote サーバーのバージョンを揃えてください。'],
-        ['sandbox_unreachable', '接続を確認して、もう一度試してください。']
-    ])('projects stable reason %s into an actionable message', (reason, expected) => {
+        ['not_connected', 'まず接続するを押してください。', '接続する'],
+        ['connection_disabled', 'このショーケースページでは 接続先の操作が無効です。', null],
+        ['token_expired', '接続するを押して、もう一度ペアリングしてください。', '接続する'],
+        ['protocol_mismatch', 'Scratch と mc-remote サーバーのバージョンを揃えてください。', null],
+        ['sandbox_unreachable', 'もう一度、接続するを押してください。', '接続する']
+    ])('projects stable reason %s into an actionable message', (reason, expected, chipLabel) => {
         renderPanel({
             status: 'error',
             lastError: {reason, message: 'raw transport detail'}
         });
         expand();
 
-        expect(screen.getByText(expected)).toBeInTheDocument();
+        const alert = screen.getByRole('alert');
+        expect(alert).toHaveTextContent(expected);
+        const chip = alert.querySelector('[data-inline-button-chip="true"]');
+        if (chipLabel) {
+            expect(chip).toHaveTextContent(chipLabel);
+        } else {
+            expect(chip).toBeNull();
+        }
         expect(screen.queryByText('raw transport detail')).not.toBeInTheDocument();
     });
 
@@ -209,7 +272,7 @@ describe('WireScopePanel', () => {
         }, {connectionTarget: target});
 
         expect(screen.getByRole('status', {name: '状態: 接続'})).toBeInTheDocument();
-        expect(screen.getByText('最後の操作エラー')).toBeInTheDocument();
+        expect(screen.getByText('最後に起きたエラー')).toBeInTheDocument();
         expect(screen.getByText(/少なくとも1つを0以外/)).toBeInTheDocument();
         expect(screen.queryByText('次にすること')).not.toBeInTheDocument();
 
@@ -230,7 +293,8 @@ describe('WireScopePanel', () => {
         });
 
         expect(screen.getByRole('status', {name: '状態: 切断'})).toBeInTheDocument();
-        expect(screen.getByText('接続を確認して、もう一度試してください。')).toBeInTheDocument();
+        expect(screen.getByText('次にすること').closest('[role="alert"]'))
+            .toHaveTextContent('もう一度、接続するを押してください。');
         expect(screen.getByText(/が完了したか確認できませんでした/)).toBeInTheDocument();
     });
 
@@ -241,24 +305,28 @@ describe('WireScopePanel', () => {
             lastError: {reason: 'token_expired'}
         }, {connectionTarget: {sandboxRoute: 'unity'}});
 
-        expect(screen.getByText('Unity箱庭には未接続です。「接続する」ブロックを実行してください。'))
-            .toBeInTheDocument();
+        const alert = screen.getByRole('alert');
+        expect(alert).toHaveTextContent('Unity箱庭には未接続です。切り替えるを押してください。');
+        expect(alert.querySelector('[data-inline-button-chip="true"]')).toHaveTextContent('切り替える');
         expect(screen.queryByText(/もう一度ペアリングしてください/)).not.toBeInTheDocument();
     });
 
-    test('renders a status badge for each connection state', () => {
+    test('renders a traffic-light SVG signal icon for each connection state', () => {
         const expectations = [
-            ['disconnected', '状態: 未接続', '-'],
-            ['pairing', '状態: ペア待ち', '...'],
-            ['connected', '状態: 接続', 'OK'],
-            ['closed', '状態: 切断', 'X'],
-            ['error', '状態: エラー', '!']
+            [{status: 'disconnected'}, '状態: 未接続', 'minus'],
+            [{status: 'disconnected', connecting: true}, '状態: 接続中', 'dots'],
+            [{status: 'pairing'}, '状態: ペア待ち', 'dots'],
+            [{status: 'connected'}, '状態: 接続', 'check'],
+            [{status: 'closed'}, '状態: 切断', 'alert'],
+            [{status: 'error'}, '状態: エラー', 'alert']
         ];
 
-        for (const [status, label, icon] of expectations) {
-            const {unmount} = renderPanel({status});
+        for (const [snapshot, label, icon] of expectations) {
+            const {unmount} = renderPanel(snapshot);
             const badge = screen.getByRole('status', {name: label});
-            expect(badge).toHaveTextContent(icon);
+            const signal = badge.querySelector('[data-signal-icon]');
+            expect(signal).toHaveAttribute('data-signal-icon', icon);
+            expect(signal.querySelector('svg')).toBeInTheDocument();
             unmount();
         }
     });
@@ -297,5 +365,99 @@ describe('WireScopePanel', () => {
         fireEvent.click(screen.getByRole('button', {name: 'WireScope を開く'}));
 
         expect(launchWireScope).toHaveBeenCalledWith('https://live.example/wirescope');
+    });
+
+    test.each(['disconnected', 'closed', 'error'])(
+        'shows a Connect button in %s state and calls onConnect without toggling details',
+        status => {
+            const onConnect = jest.fn();
+            renderPanel({status}, {onConnect});
+
+            expect(screen.getByRole('button', {name: 'WireScope mini を開く'})).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: '接続する'}));
+
+            expect(onConnect).toHaveBeenCalledTimes(1);
+            expect(screen.getByRole('button', {name: 'WireScope mini を開く'})).toBeInTheDocument();
+        }
+    );
+
+    test('shows a Cancel button while connecting or pairing and allows auto-expand on retry', () => {
+        const onCancelConnect = jest.fn();
+        const {rerenderPanel} = renderPanel(
+            {status: 'disconnected', connecting: true},
+            {onCancelConnect}
+        );
+
+        fireEvent.click(screen.getByRole('button', {name: 'キャンセル'}));
+        expect(onCancelConnect).toHaveBeenCalledTimes(1);
+
+        rerenderPanel({status: 'pairing', pairCode: '111-222'});
+        expect(screen.getByText('111-222')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'WireScope mini を閉じる'}));
+        expect(screen.queryByText('111-222')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: 'キャンセル'}));
+        expect(onCancelConnect).toHaveBeenCalledTimes(2);
+        rerenderPanel({status: 'disconnected', connecting: false});
+        rerenderPanel({status: 'pairing', pairCode: '333-444'});
+        expect(screen.getByText('333-444')).toBeInTheDocument();
+    });
+
+    test('hides connection action buttons when connected to the selected target', () => {
+        renderPanel(
+            {status: 'connected', connectionTarget: {sandboxRoute: 'minecraft'}},
+            {connectionTarget: {sandboxRoute: 'minecraft'}}
+        );
+
+        expect(screen.queryByRole('button', {name: '接続する'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: '切り替える'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'キャンセル'})).not.toBeInTheDocument();
+    });
+
+    test('shows Switch when another target is chosen and hides it when reverted without clicking', () => {
+        const onConnect = jest.fn();
+        const messages = {
+            ...mcremoteMessages.ja,
+            'gui.mcremote.wireScope.title': 'WireScope mini'
+        };
+        const connectedSnapshot = {
+            status: 'connected',
+            connectionTarget: {sandboxRoute: 'minecraft'}
+        };
+        const {rerender} = renderWithIntl(
+            <WireScopePanel
+                connectionTarget={{sandboxRoute: 'unity'}}
+                onConnect={onConnect}
+                snapshot={connectedSnapshot}
+            />,
+            {locale: 'ja', messages}
+        );
+
+        fireEvent.click(screen.getByRole('button', {name: '切り替える'}));
+        expect(onConnect).toHaveBeenCalledTimes(1);
+
+        rerender(
+            <IntlProvider
+                locale="ja"
+                messages={messages}
+            >
+                <WireScopePanel
+                    connectionTarget={{sandboxRoute: 'minecraft'}}
+                    onConnect={onConnect}
+                    snapshot={connectedSnapshot}
+                />
+            </IntlProvider>
+        );
+        expect(screen.queryByRole('button', {name: '切り替える'})).not.toBeInTheDocument();
+        expect(screen.getByRole('status', {name: '状態: 接続'})).toBeInTheDocument();
+    });
+
+    test('hides connection action buttons when connectivity is disabled', () => {
+        const {unmount} = renderPanel({status: 'disconnected'}, {connectionEnabled: false});
+        expect(screen.queryByRole('button', {name: '接続する'})).not.toBeInTheDocument();
+        unmount();
+
+        renderPanel({status: 'error', lastError: {reason: 'connection_disabled'}});
+        expect(screen.queryByRole('button', {name: '接続する'})).not.toBeInTheDocument();
     });
 });

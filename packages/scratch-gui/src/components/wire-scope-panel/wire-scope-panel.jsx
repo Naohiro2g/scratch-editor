@@ -26,9 +26,14 @@ const messages = defineMessages({
         defaultMessage: 'Not connected',
         description: 'McRemote connection status when no bridge connection is open'
     },
+    statusConnecting: {
+        id: 'gui.mcremote.wireScope.statusConnecting',
+        defaultMessage: 'Connecting',
+        description: 'McRemote connection status while opening the bridge connection'
+    },
     statusPairing: {
         id: 'gui.mcremote.wireScope.statusPairing',
-        defaultMessage: 'Pair waiting',
+        defaultMessage: 'Pairing',
         description: 'McRemote connection status while waiting for Minecraft pairing'
     },
     statusConnected: {
@@ -68,13 +73,33 @@ const messages = defineMessages({
     },
     reconnectNotNeeded: {
         id: 'gui.mcremote.wireScope.reconnectNotNeeded',
-        defaultMessage: 'Up to date',
+        defaultMessage: 'Unnecessary',
         description: 'Shown when the actual connection matches the configured target'
     },
     reconnectPending: {
         id: 'gui.mcremote.wireScope.reconnectPending',
         defaultMessage: 'Pairing…',
         description: 'Shown while a connection attempt is in progress'
+    },
+    reconnectConnecting: {
+        id: 'gui.mcremote.wireScope.reconnectConnecting',
+        defaultMessage: 'Connecting…',
+        description: 'Shown while opening the connection to the selected target'
+    },
+    connectButton: {
+        id: 'gui.mcremote.wireScope.connectButton',
+        defaultMessage: 'Connect',
+        description: 'Button in WireScope mini that connects to the selected target'
+    },
+    switchButton: {
+        id: 'gui.mcremote.wireScope.switchButton',
+        defaultMessage: 'Switch',
+        description: 'Button in WireScope mini that switches the active connection to the newly selected target'
+    },
+    cancelButton: {
+        id: 'gui.mcremote.wireScope.cancelButton',
+        defaultMessage: 'Cancel',
+        description: 'Button in WireScope mini that cancels an in-flight connection or pairing attempt'
     },
     collapse: {
         id: 'gui.mcremote.wireScope.collapse',
@@ -108,17 +133,22 @@ const messages = defineMessages({
     },
     actionConnect: {
         id: 'gui.mcremote.wireScope.actionConnect',
-        defaultMessage: 'Run the connect block first.',
+        defaultMessage: 'Click {connectButton} first.',
         description: 'Action shown after a McRemote command runs while disconnected'
     },
     actionConnectTarget: {
         id: 'gui.mcremote.wireScope.actionConnectTarget',
-        defaultMessage: 'Not connected to {target}. Run the connect block.',
+        defaultMessage: 'Not connected to {target}. Click {connectButton}.',
         description: 'Action shown when the selected target needs its own connection'
+    },
+    actionSwitchTarget: {
+        id: 'gui.mcremote.wireScope.actionSwitchTarget',
+        defaultMessage: 'Not connected to {target}. Click {switchButton}.',
+        description: 'Action shown when switching from an active connection to another target'
     },
     lastOperationError: {
         id: 'gui.mcremote.wireScope.lastOperationError',
-        defaultMessage: 'Last operation error',
+        defaultMessage: 'Last error',
         description: 'Label for the latest operation failure in this session'
     },
     actionConnectionDisabled: {
@@ -133,12 +163,12 @@ const messages = defineMessages({
     },
     actionPairAgain: {
         id: 'gui.mcremote.wireScope.actionPairAgain',
-        defaultMessage: 'Run the connect block and pair again.',
+        defaultMessage: 'Click {connectButton} and pair again.',
         description: 'Action shown when a McRemote session credential is no longer valid'
     },
     actionRetry: {
         id: 'gui.mcremote.wireScope.actionRetry',
-        defaultMessage: 'Check the connection and try again.',
+        defaultMessage: 'Click {connectButton} again.',
         description: 'Fallback action shown for a McRemote connection error'
     },
     openIndependent: {
@@ -158,19 +188,120 @@ const AUTH_REASONS = [
     'token_invalid'
 ];
 
-const statusInfo = function (status) {
+const SignalIcon = ({kind}) => {
+    switch (kind) {
+    case 'dots':
+        return (
+            <svg
+                aria-hidden="true"
+                height="12"
+                viewBox="0 0 16 16"
+                width="12"
+            >
+                <circle
+                    cx="3.5"
+                    cy="8"
+                    fill="currentColor"
+                    r="1.45"
+                />
+                <circle
+                    cx="8"
+                    cy="8"
+                    fill="currentColor"
+                    r="1.45"
+                />
+                <circle
+                    cx="12.5"
+                    cy="8"
+                    fill="currentColor"
+                    r="1.45"
+                />
+            </svg>
+        );
+    case 'check':
+        return (
+            <svg
+                aria-hidden="true"
+                height="12"
+                viewBox="0 0 16 16"
+                width="12"
+            >
+                <path
+                    d="M3.5 8.3l3 3 6-6.3"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2.4"
+                />
+            </svg>
+        );
+    case 'alert':
+        return (
+            <svg
+                aria-hidden="true"
+                height="12"
+                viewBox="0 0 16 16"
+                width="12"
+            >
+                <path
+                    d="M8 3.6v5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeWidth="2.4"
+                />
+                <circle
+                    cx="8"
+                    cy="12"
+                    fill="currentColor"
+                    r="1.45"
+                />
+            </svg>
+        );
+    case 'minus':
+    default:
+        return (
+            <svg
+                aria-hidden="true"
+                height="12"
+                viewBox="0 0 16 16"
+                width="12"
+            >
+                <path
+                    d="M4 8h8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeWidth="2.4"
+                />
+            </svg>
+        );
+    }
+};
+
+SignalIcon.propTypes = {
+    kind: PropTypes.oneOf(['minus', 'dots', 'check', 'alert']).isRequired
+};
+
+const statusInfo = function (status, connecting) {
+    if (status === 'pairing') {
+        return {message: messages.statusPairing, className: styles.statusPairing, icon: 'dots'};
+    }
+    if (status === 'connected') {
+        return {message: messages.statusConnected, className: styles.statusConnected, icon: 'check'};
+    }
+    if (connecting) {
+        return {message: messages.statusConnecting, className: styles.statusConnecting, icon: 'dots'};
+    }
     switch (status) {
-    case 'pairing':
-        return {message: messages.statusPairing, className: styles.statusPairing, icon: '...'};
-    case 'connected':
-        return {message: messages.statusConnected, className: styles.statusConnected, icon: 'OK'};
     case 'closed':
-        return {message: messages.statusClosed, className: styles.statusClosed, icon: 'X'};
+        return {message: messages.statusClosed, className: styles.statusClosed, icon: 'alert'};
     case 'error':
-        return {message: messages.statusError, className: styles.statusError, icon: '!'};
+        return {message: messages.statusError, className: styles.statusError, icon: 'alert'};
     case 'disconnected':
     default:
-        return {message: messages.statusDisconnected, className: styles.statusDisconnected, icon: '-'};
+        return {message: messages.statusDisconnected, className: styles.statusDisconnected, icon: 'minus'};
     }
 };
 
@@ -191,31 +322,47 @@ const targetText = function (target) {
     return label ? `${label} - ${sandboxRoute}` : sandboxRoute;
 };
 
-const reconnectInfo = function (status, configuredRoute, actualRoute) {
+const reconnectInfo = function (status, connecting, configuredRoute, actualRoute) {
     if (status === 'connected' && configuredRoute && configuredRoute === actualRoute) {
-        return {message: messages.reconnectNotNeeded, className: styles.reconnectOk, icon: 'OK'};
+        return {message: messages.reconnectNotNeeded, className: styles.reconnectOk, icon: 'check'};
     }
     if (status === 'pairing' && (!configuredRoute || configuredRoute === actualRoute)) {
-        return {message: messages.reconnectPending, className: styles.reconnectPending, icon: '...'};
+        return {message: messages.reconnectPending, className: styles.reconnectPending, icon: 'dots'};
     }
-    return {message: messages.reconnectNeeded, className: styles.reconnectNeeded, icon: '!'};
+    if (connecting && (!configuredRoute || !actualRoute || configuredRoute === actualRoute)) {
+        return {message: messages.reconnectConnecting, className: styles.reconnectPending, icon: 'dots'};
+    }
+    return {message: messages.reconnectNeeded, className: styles.reconnectNeeded, icon: 'alert'};
 };
 
 const connectionAction = function (state) {
-    if (state.status === 'pairing') return null;
+    if (state.status === 'pairing' || state.connecting) return null;
     const error = state.lastError;
     const reason = error && error.reason;
     if (reason === 'not_connected') return messages.actionConnect;
     if (reason === 'connection_disabled') return messages.actionConnectionDisabled;
     if (reason === 'protocol_mismatch') return messages.actionProtocolMismatch;
     if (AUTH_REASONS.includes(reason)) return messages.actionPairAgain;
-    if (state.transportDiagnostic || ['sandbox_unreachable', 'bridge_transport_incompatible'].includes(reason)) {
+    if (
+        state.status === 'closed' ||
+        state.status === 'error' ||
+        state.transportDiagnostic ||
+        ['sandbox_unreachable', 'bridge_transport_incompatible'].includes(reason)
+    ) {
         return messages.actionRetry;
     }
     return null;
 };
 
-const WireScopePanel = ({connectionTarget, snapshot, colorMode, wireScopeUrl}) => {
+const WireScopePanel = ({
+    connectionEnabled,
+    connectionTarget,
+    snapshot,
+    colorMode,
+    wireScopeUrl,
+    onConnect,
+    onCancelConnect
+}) => {
     const intl = useIntl();
     const [isCollapsed, setIsCollapsed] = useState(true);
     const [highlightedErrorKey, setHighlightedErrorKey] = useState(null);
@@ -227,20 +374,66 @@ const WireScopePanel = ({connectionTarget, snapshot, colorMode, wireScopeUrl}) =
             setIsCollapsed(false);
         }
     }, [state.status]);
-    const currentStatus = statusInfo(state.status);
+    const isBusy = state.status === 'pairing' || Boolean(state.connecting);
+    const currentStatus = statusInfo(state.status, state.connecting);
     const statusText = intl.formatMessage(currentStatus.message);
     const configuredRoute = routeOf(connectionTarget);
     const actualRoute = routeOf(state.connectionTarget);
-    const reconnect = reconnectInfo(state.status, configuredRoute, actualRoute);
+    const configuredTargetLabel = targetText(connectionTarget);
+    const actualTargetLabel = targetText(state.connectionTarget);
+    let errorTarget = null;
+    if (actualTargetLabel !== EMPTY) {
+        errorTarget = configuredTargetLabel !== EMPTY && configuredTargetLabel !== actualTargetLabel ?
+            `${actualTargetLabel} (configured: ${configuredTargetLabel})` :
+            actualTargetLabel;
+    } else if (configuredTargetLabel !== EMPTY) {
+        errorTarget = configuredTargetLabel;
+    }
+    const reconnect = reconnectInfo(state.status, state.connecting, configuredRoute, actualRoute);
     const reconnectText = intl.formatMessage(reconnect.message);
-    const targetChanged = configuredRoute && actualRoute && configuredRoute !== actualRoute;
+    const targetChanged = Boolean(configuredRoute && actualRoute && configuredRoute !== actualRoute);
     const action = connectionAction(state);
-    const connectSelected = targetChanged || (configuredRoute && state.status === 'disconnected' && !action);
-    const nextAction = connectSelected ?
-        intl.formatMessage(messages.actionConnectTarget, {
-            target: targetLabel(connectionTarget, configuredRoute) || configuredRoute
-        }) :
-        action && intl.formatMessage(action);
+    const connectSelected = !isBusy &&
+        (targetChanged || (configuredRoute && state.status === 'disconnected' && !action));
+    const targetActionMessage = state.status === 'connected' && targetChanged ?
+        messages.actionSwitchTarget :
+        messages.actionConnectTarget;
+    const connectChip = (
+        <span
+            className={styles.inlineButtonChip}
+            data-inline-button-chip="true"
+        >
+            <FormattedMessage {...messages.connectButton} />
+        </span>
+    );
+    const switchChip = (
+        <span
+            className={styles.inlineButtonChip}
+            data-inline-button-chip="true"
+        >
+            <FormattedMessage {...messages.switchButton} />
+        </span>
+    );
+    const nextAction = connectSelected ? (
+        <FormattedMessage
+            {...targetActionMessage}
+            values={{
+                connectButton: connectChip,
+                switchButton: switchChip,
+                target: targetLabel(connectionTarget, configuredRoute) || configuredRoute
+            }}
+        />
+    ) : (
+        action && (
+            <FormattedMessage
+                {...action}
+                values={{
+                    connectButton: connectChip,
+                    switchButton: switchChip
+                }}
+            />
+        )
+    );
     const operationError = !targetChanged && (state.lastOperationError ||
         (state.status === 'connected' && !action && state.lastError));
     const operationErrorKey = operationError ?
@@ -260,9 +453,38 @@ const WireScopePanel = ({connectionTarget, snapshot, colorMode, wireScopeUrl}) =
     const toggleCollapsed = useCallback(() => {
         setIsCollapsed(!isCollapsed);
     }, [isCollapsed]);
+    const handleActionButtonClick = useCallback(() => {
+        if (isBusy) {
+            openedForConnect.current = false;
+            onCancelConnect();
+        } else {
+            onConnect();
+        }
+    }, [isBusy, onCancelConnect, onConnect]);
     const openIndependent = useCallback(() => {
         launchWireScope(wireScopeUrl);
     }, [wireScopeUrl]);
+
+    const canOperate = connectionEnabled && !(state.lastError && state.lastError.reason === 'connection_disabled');
+    let actionButton = null;
+    if (canOperate) {
+        if (isBusy) {
+            actionButton = {
+                label: messages.cancelButton,
+                className: styles.cancelButton
+            };
+        } else if (state.status !== 'connected') {
+            actionButton = {
+                label: messages.connectButton,
+                className: styles.connectButton
+            };
+        } else if (targetChanged) {
+            actionButton = {
+                label: messages.switchButton,
+                className: styles.connectButton
+            };
+        }
+    }
 
     return (
         <aside
@@ -270,35 +492,48 @@ const WireScopePanel = ({connectionTarget, snapshot, colorMode, wireScopeUrl}) =
             aria-label={intl.formatMessage(messages.title)}
             data-high-contrast={isHighContrast ? 'true' : null}
         >
-            <button
-                className={styles.header}
-                aria-expanded={!isCollapsed}
-                aria-label={intl.formatMessage(isCollapsed ? messages.expand : messages.collapse)}
-                onClick={toggleCollapsed}
-            >
-                <div className={styles.title}>
-                    <span
-                        className={classNames(styles.collapseCaret, {[styles.collapsed]: isCollapsed})}
-                        aria-hidden="true"
-                    >
-                        {'▾'}
-                    </span>
-                    <FormattedMessage {...messages.title} />
-                </div>
-                <div
-                    className={styles.statusBadge}
-                    role="status"
-                    aria-label={`${intl.formatMessage(messages.statusLabel)}: ${statusText}`}
+            <div className={styles.headerBar}>
+                <button
+                    className={styles.headerToggle}
+                    type="button"
+                    aria-expanded={!isCollapsed}
+                    aria-label={intl.formatMessage(isCollapsed ? messages.expand : messages.collapse)}
+                    onClick={toggleCollapsed}
                 >
-                    <span
-                        className={styles.statusBadgeIcon}
-                        aria-hidden="true"
+                    <div className={styles.title}>
+                        <span
+                            className={classNames(styles.collapseCaret, {[styles.collapsed]: isCollapsed})}
+                            aria-hidden="true"
+                        >
+                            {'▾'}
+                        </span>
+                        <FormattedMessage {...messages.title} />
+                    </div>
+                    <div
+                        className={styles.statusBadge}
+                        role="status"
+                        aria-label={`${intl.formatMessage(messages.statusLabel)}: ${statusText}`}
                     >
-                        {currentStatus.icon}
-                    </span>
-                    <span className={styles.statusBadgeText}>{statusText}</span>
-                </div>
-            </button>
+                        <span
+                            className={styles.statusSignal}
+                            data-signal-icon={currentStatus.icon}
+                            aria-hidden="true"
+                        >
+                            <SignalIcon kind={currentStatus.icon} />
+                        </span>
+                        <span className={styles.statusBadgeText}>{statusText}</span>
+                    </div>
+                </button>
+                {actionButton ? (
+                    <button
+                        className={classNames(styles.connectionButton, actionButton.className)}
+                        type="button"
+                        onClick={handleActionButtonClick}
+                    >
+                        <FormattedMessage {...actionButton.label} />
+                    </button>
+                ) : null}
+            </div>
             {!isCollapsed && (
                 <section className={styles.details}>
                     <div className={styles.detailRow}>
@@ -320,7 +555,7 @@ const WireScopePanel = ({connectionTarget, snapshot, colorMode, wireScopeUrl}) =
                             className={styles.reconnectIcon}
                             aria-hidden="true"
                         >
-                            {reconnect.icon}
+                            <SignalIcon kind={reconnect.icon} />
                         </span>
                         <span><FormattedMessage {...messages.reconnectStatus} /></span>
                         <strong>{reconnectText}</strong>
@@ -349,7 +584,9 @@ const WireScopePanel = ({connectionTarget, snapshot, colorMode, wireScopeUrl}) =
                             <span><FormattedMessage {...messages.lastOperationError} /></span>
                             <ErrorMessage
                                 error={operationError}
+                                hello={state.hello}
                                 server={state.hello && state.hello.server}
+                                target={errorTarget}
                             />
                         </div>
                     ) : null}
@@ -403,14 +640,18 @@ const errorSummaryPropType = PropTypes.shape({
 });
 
 WireScopePanel.propTypes = {
+    connectionEnabled: PropTypes.bool,
     connectionTarget: PropTypes.shape({
         sandboxRoute: PropTypes.string,
         label: PropTypes.string
     }),
     colorMode: PropTypes.string,
+    onCancelConnect: PropTypes.func,
+    onConnect: PropTypes.func,
     wireScopeUrl: PropTypes.string,
     snapshot: PropTypes.shape({
         status: PropTypes.string,
+        connecting: PropTypes.bool,
         sourceKind: PropTypes.string,
         displayAlias: PropTypes.string,
         connectionTarget: PropTypes.shape({
@@ -425,6 +666,12 @@ WireScopePanel.propTypes = {
         transportDiagnostic: errorSummaryPropType,
         lastError: errorSummaryPropType
     })
+};
+
+WireScopePanel.defaultProps = {
+    connectionEnabled: true,
+    onCancelConnect: () => {},
+    onConnect: () => {}
 };
 
 export default WireScopePanel;

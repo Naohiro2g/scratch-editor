@@ -16,6 +16,8 @@ describe('McRemote Japanese localization', () => {
             'gui.mcremote.blockPicker.statusUnavailable':
                 '利用不可 — 接続先からカタログを取得できませんでした。',
             'gui.mcremote.wireScope.statusPairing': 'ペア待ち',
+            'gui.mcremote.wireScope.connectButton': '接続する',
+            'gui.mcremote.wireScope.switchButton': '切り替える',
             'mcremote.connect': '接続する',
             'mcremote.particleReceiver.self': '自分だけ',
             'mcremote.soundReceiver.self': '自分だけ',
@@ -88,7 +90,10 @@ describe('McRemote Japanese localization', () => {
             'gui.extension.mcremote.description':
                 'まいんくらふとのせかいと、そうほうこうでつながり、じどうけんちくや、じどうえんそうをしたり、イベントをかんじとる。',
             'gui.menuBar.mcremoteConnection': 'せつぞくさき',
+            'gui.mcremote.wireScope.statusDisconnected': 'まだ、せつぞくまえ',
             'gui.mcremote.wireScope.statusPairing': 'ペアリングまち',
+            'gui.mcremote.wireScope.connectButton': 'せつぞくする',
+            'gui.mcremote.wireScope.switchButton': 'きりかえる',
             'mcremote.connect': 'せつぞくする',
             'mcremote.particleReceiver.self': 'じぶんだけ',
             'mcremote.soundReceiver.self': 'じぶんだけ',

@@ -83,6 +83,38 @@ test('McRemote disabled runtime config does not require connection coordinates',
     t.end();
 });
 
+test('connectMcRemote loads mcremote if needed and delegates connect/cancelConnect', async t => {
+    const vm = new VirtualMachine();
+    await vm.cancelMcRemoteConnect();
+
+    const calls = [];
+    let loaded = false;
+    vm.extensionManager.isExtensionLoaded = id => id === 'mcremote' && loaded;
+    vm.extensionManager.loadExtensionURL = async id => {
+        calls.push(['load', id]);
+        loaded = true;
+        vm.extensionManager._loadedExtensions.set(id, 'extension_0_mcremote');
+    };
+    const centralDispatch = require('../../src/dispatch/central-dispatch');
+    const origCall = centralDispatch.call;
+    centralDispatch.call = (service, method, ...args) => {
+        calls.push([service, method, ...args]);
+        return Promise.resolve();
+    };
+    t.teardown(() => {
+        centralDispatch.call = origCall;
+    });
+
+    await vm.connectMcRemote();
+    await vm.cancelMcRemoteConnect();
+    t.same(calls, [
+        ['load', 'mcremote'],
+        ['extension_0_mcremote', 'connect'],
+        ['extension_0_mcremote', 'cancelConnect']
+    ]);
+    t.end();
+});
+
 test('deleteSound returns function after deleting or null if nothing was deleted', t => {
     const vm = new VirtualMachine();
     const rt = new Runtime();
