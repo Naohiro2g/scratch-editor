@@ -132,12 +132,18 @@ const messagesByReason = new Map([
     ['catalog_unavailable', messages.catalogUnavailable]
 ]);
 
+const DOTNET_SANDBOX_SERVER_NAMES = new Set([
+    'mc-remote-unity-sandbox',
+    'mc-remote-dotnet-sandbox'
+]);
+
 const ErrorMessage = ({error, hello, server, target}) => {
     const intl = useIntl();
     const data = error.data || {};
     const bounds = data.bounds || {};
     const point = data.violating;
     const reason = error.reason || data.reason;
+    const resolvedServer = server || (hello && hello.server);
     const operation = intl.formatMessage(operationLabels[error.method] || messages.operation);
     const fallback = error.origin === 'server' ? messages.rejected : messages.failed;
     let message = intl.formatMessage(messagesByReason.get(reason) || fallback, {operation});
@@ -146,9 +152,11 @@ const ErrorMessage = ({error, hello, server, target}) => {
     } else if (error.notSent) {
         message = intl.formatMessage(messages.notSent, {operation});
     } else if (reason === 'method_not_found' || error.code === -32601) {
-        const name = server && server.name;
-        message = intl.formatMessage(name ? messages.unsupportedNamed : messages.unsupported,
-            {operation, server: name === 'mc-remote-unity-sandbox' ? intl.formatMessage(messages.unity) : name});
+        const name = resolvedServer && resolvedServer.name;
+        message = intl.formatMessage(name ? messages.unsupportedNamed : messages.unsupported, {
+            operation,
+            server: DOTNET_SANDBOX_SERVER_NAMES.has(name) ? intl.formatMessage(messages.unity) : name
+        });
     } else if (reason === 'out_of_bounds') {
         message = intl.formatMessage(messages.outside);
         if (point && Number.isFinite(point.y) && Number.isFinite(bounds.y_min) && Number.isFinite(bounds.y_max) &&
@@ -182,7 +190,6 @@ const ErrorMessage = ({error, hello, server, target}) => {
         null;
     const diagnostic = {code: error.code, reason, data};
     const diagnosticJson = JSON.stringify(diagnostic, null, 2);
-    const resolvedServer = server || (hello && hello.server);
     const serverNameVersion = resolvedServer ?
         [resolvedServer.name, resolvedServer.version].filter(Boolean).join(' / ') : '';
     const serverMeta = [

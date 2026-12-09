@@ -10,23 +10,40 @@ const renderError = error => renderWithIntl(<ErrorMessage
     server={{name: 'mc-remote-unity-sandbox', version: '2321.3.0'}}
 />, {locale: 'ja', messages: messages.ja});
 
-test('explains unsupported methods without guessing server identity', () => {
-    renderError({code: -32601, method: 'player.setPos', message: 'Method not found'});
+test.each([
+    'mc-remote-unity-sandbox',
+    'mc-remote-dotnet-sandbox'
+])('explains unsupported methods for %s without guessing unrelated server names', serverName => {
+    renderWithIntl(<ErrorMessage
+        error={{code: -32601, method: 'player.setPos', message: 'Method not found'}}
+        server={{name: serverName, version: '2321.3.0'}}
+    />, {locale: 'ja', messages: messages.ja});
     expect(screen.getByText(/\.NET箱庭.*使えません/)).toBeInTheDocument();
     expect(screen.getByText(/プレイヤーを移動する/)).toBeInTheDocument();
     expect(screen.getByText('player.setPos')).toBeInTheDocument();
 });
 
-test.each([
-    ['en', messages.en, /\.NET sandbox/],
-    ['ja-Hira', messages['ja-Hira'], /\.NETはこにわ/]
-])('uses the .NET sandbox label for %s unsupported method errors', (locale, localeMessages, expected) => {
+test('keeps non-dotnet server names verbatim on unsupported methods', () => {
     renderWithIntl(<ErrorMessage
-        error={{code: -32601, method: 'player.setPos', message: 'Method not found'}}
-        server={{name: 'mc-remote-unity-sandbox', version: '2321.3.0'}}
-    />, {locale, messages: localeMessages});
-    expect(screen.getByText(expected)).toBeInTheDocument();
+        error={{code: -32601, method: 'events.poll', message: 'Method not found'}}
+        server={{name: 'mini-sandbox-prototype', version: '0.1.0'}}
+    />, {locale: 'ja', messages: messages.ja});
+    expect(screen.getByText(/mini-sandbox-prototype.*使えません/)).toBeInTheDocument();
 });
+
+test.each([
+    ['en', 'mc-remote-unity-sandbox', /\.NET sandbox/],
+    ['en', 'mc-remote-dotnet-sandbox', /\.NET sandbox/],
+    ['ja-Hira', 'mc-remote-unity-sandbox', /\.NETはこにわ/],
+    ['ja-Hira', 'mc-remote-dotnet-sandbox', /\.NETはこにわ/]
+])('uses the .NET sandbox label for %s on %s unsupported method errors',
+    (locale, serverName, expected) => {
+        renderWithIntl(<ErrorMessage
+            error={{code: -32601, method: 'player.setPos', message: 'Method not found'}}
+            server={{name: serverName, version: '2321.3.0'}}
+        />, {locale, messages: messages[locale]});
+        expect(screen.getByText(expected)).toBeInTheDocument();
+    });
 
 test('shows requested and maximum block counts', () => {
     renderError({reason: 'block_count_limit_exceeded', data: {limit: 32768, requested: 40000}});
