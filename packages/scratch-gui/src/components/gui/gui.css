@@ -62,10 +62,10 @@
 
 .tab-bar-row {
     /*
-        The tab list is a fixed 250px wide, matching the toolbox; this row
-        spans the full editor-wrapper width, so it leaves empty space to the
-        right of the tabs across all three tabs (Code/Costumes/Sounds) for
-        WireScopePanel, instead of overlaying the tab content below.
+        The tab list has a 250px minimum width (matching the toolbox) and expands
+        when localized tab labels require more room; this row spans the full
+        editor-wrapper width, keeping WireScopePanel clear of the tabs across
+        Code/Costumes/Sounds without overlaying the tab content below.
     */
     display: flex;
     align-items: flex-end;
@@ -76,7 +76,7 @@
 
 .tab-list {
     height: $stage-menu-height;
-    width: 250px; /* Match width of the toolbox */
+    min-width: 250px; /* Match minimum width of the toolbox */
     display: flex;
     align-items: flex-end;
     flex-shrink: 0;
