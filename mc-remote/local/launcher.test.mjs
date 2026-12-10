@@ -132,7 +132,7 @@ test('serves setup and editor tab helpers without exposing the application direc
         assert.equal(response.status, 200);
         assert.match(response.headers.get('content-type'), /javascript/);
     }
-    for (const name of ['extension-card.png', 'connect-block.png']) {
+    for (const name of ['extension-card.png', 'wirescope-mini.png']) {
         const response = await fetch(`${url}/guide-images/${name}`);
         assert.equal(response.status, 200);
         assert.match(response.headers.get('content-type'), /image\/png/);

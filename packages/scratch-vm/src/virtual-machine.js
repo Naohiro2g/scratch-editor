@@ -266,6 +266,21 @@ class VirtualMachine extends EventEmitter {
     }
 
     /**
+     * Forget the locally saved McRemote session token for the selected target.
+     * @returns {Promise<void>} resolves once the token has been cleared.
+     */
+    forgetMcRemoteSessionToken () {
+        const ensureLoaded = this.extensionManager.isExtensionLoaded('mcremote') ?
+            Promise.resolve() :
+            this.extensionManager.loadExtensionURL('mcremote');
+        return ensureLoaded.then(() => {
+            const serviceName = this.extensionManager._loadedExtensions.get('mcremote');
+            if (!serviceName) return Promise.resolve();
+            return centralDispatch.call(serviceName, 'forgetSessionToken');
+        });
+    }
+
+    /**
      * Set deployment-specific McRemote settings used by future connections.
      * @param {object} config Normalized runtime configuration.
      */

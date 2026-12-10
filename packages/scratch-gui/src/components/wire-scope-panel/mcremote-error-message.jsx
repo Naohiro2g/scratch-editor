@@ -60,7 +60,10 @@ const messages = defineMessages({
     },
     permission: {
         id: 'gui.mcremote.error.permission',
-        defaultMessage: 'You do not have permission for “{operation}” on this target.',
+        defaultMessage:
+            'You do not have permission for “{operation}” on this target. ' +
+            'If a previous player’s pairing is saved, click “Forget saved pairing” ' +
+            'and then “Connect” to pair again.',
         description: 'The connected server denied permission for the operation'
     },
     rejected: {
@@ -137,6 +140,24 @@ const DOTNET_SANDBOX_SERVER_NAMES = new Set([
     'mc-remote-dotnet-sandbox'
 ]);
 
+const PRIVATE_ENDPOINT_PATTERN = new RegExp(
+    '(^|[^a-zA-Z0-9._-])(?:' +
+        'localhost(?::\\d+)?' +
+        '|\\[::1\\](?::\\d+)?' +
+        '|::1(?::\\d+)?' +
+        '|127\\.(?:\\d{1,3}\\.){2}\\d{1,3}(?::\\d+)?' +
+        '|10\\.(?:\\d{1,3}\\.){2}\\d{1,3}(?::\\d+)?' +
+        '|172\\.(?:1[6-9]|2\\d|3[01])\\.\\d{1,3}\\.\\d{1,3}(?::\\d+)?' +
+        '|192\\.168\\.\\d{1,3}\\.\\d{1,3}(?::\\d+)?' +
+        '|169\\.254\\.\\d{1,3}\\.\\d{1,3}(?::\\d+)?' +
+        '|\\[?(?:fe80|fc[0-9a-f]{2}|fd[0-9a-f]{2}):[0-9a-f:]+\\]?(?::\\d+)?' +
+        '|[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.local(?::\\d+)?' +
+    ')(?=$|[^a-zA-Z0-9._-])',
+    'gi'
+);
+
+const redactPrivateEndpoints = value => String(value).replace(PRIVATE_ENDPOINT_PATTERN, '$1[REDACTED]');
+
 const ErrorMessage = ({error, hello, server, target}) => {
     const intl = useIntl();
     const data = error.data || {};
@@ -203,7 +224,7 @@ const ErrorMessage = ({error, hello, server, target}) => {
         error.origin ? `origin: ${error.origin}` : null,
         error.completionUnknown ? 'delivery: completion_unknown' : (error.notSent ? 'delivery: not_sent' : null),
         serverLine ? `server: ${serverLine}` : null,
-        target ? `target: ${target}` : null
+        target ? `target: ${redactPrivateEndpoints(target)}` : null
     ].filter(Boolean);
     const copyText = [...summaryLines, ...contextLines, '', diagnosticJson].join('\n');
     return (

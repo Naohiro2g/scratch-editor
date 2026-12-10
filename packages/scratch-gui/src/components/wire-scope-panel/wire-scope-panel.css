@@ -422,19 +422,39 @@
     background: rgba(255, 255, 255, 0.65);
 }
 
-.inline-button-chip {
+.inline-button-chip,
+.inline-secondary-button-chip {
     display: inline-block;
     padding: 0.08rem 0.48rem;
     margin: 0 0.15rem;
-    border: 1px solid #163F8F;
     border-radius: 999px;
-    background: #1F57C3;
-    color: #FFFFFF;
     font-size: 0.7rem;
     font-weight: 700;
     line-height: 1.25;
     vertical-align: baseline;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.inline-button-chip {
+    border: 1px solid #163F8F;
+    background: #1F57C3;
+    color: #FFFFFF;
+}
+
+.inline-secondary-button-chip {
+    border: 1.5px solid #575E75;
+    background: $ui-white;
+    color: #2D3242;
+}
+
+.forget-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.1rem;
+}
+
+.forget-button {
+    font-size: 0.7rem;
 }
 
 .panel.high-contrast .status-badge,

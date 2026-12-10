@@ -1,6 +1,7 @@
 import React from 'react';
 import {fireEvent, screen, waitFor} from '@testing-library/react';
 import '@testing-library/jest-dom';
+import {IntlProvider} from 'react-intl';
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
 import messages from '../../../src/lib/mcremote-l10n';
 import ErrorMessage from '../../../src/components/wire-scope-panel/mcremote-error-message';
@@ -113,6 +114,58 @@ test('copies the cause, server info, target, and JSON together', async () => {
             reason: 'zero_direction',
             data: {violating: {x: 0, y: 0, z: 0}}
         });
+    } finally {
+        delete navigator.clipboard;
+    }
+});
+
+test.each([
+    ['ja', messages.ja, /保存したペアリングを消す.*接続する/],
+    ['ja-Hira', messages['ja-Hira'], /ほぞんしたペアリングをけす.*せつぞくする/],
+    ['en', messages.en, /Forget saved pairing.*Connect/]
+])('explains how to forget a previous player token on permission_denied (%s)', (locale, localeMessages, expected) => {
+    renderWithIntl(<ErrorMessage
+        error={{code: -32000, method: 'world.setBlock', reason: 'permission_denied'}}
+    />, {locale, messages: localeMessages});
+    expect(screen.getByText(expected)).toBeInTheDocument();
+});
+
+test('redacts private endpoints while keeping public hostnames when copying errors', async () => {
+    const clipboard = {writeText: jest.fn().mockResolvedValue(null)};
+    Object.defineProperty(navigator, 'clipboard', {configurable: true, value: clipboard});
+    try {
+        const {rerender} = renderWithIntl(
+            <ErrorMessage
+                error={{method: 'world.setBlock', origin: 'server', code: -32000, reason: 'out_of_bounds'}}
+                hello={{protocol: '24.0.0', mc_version: '26.3', server: {name: 'McRemote', version: '2400.2.0'}}}
+                target="192.168.1.50:25575 (configured: localhost:25575)"
+            />,
+            {locale: 'ja', messages: messages.ja}
+        );
+        fireEvent.click(screen.getByText('エラーの詳細'));
+        fireEvent.click(screen.getByRole('button', {name: 'コピー'}));
+        await waitFor(() => expect(clipboard.writeText).toHaveBeenCalledTimes(1));
+        const privateCopy = clipboard.writeText.mock.calls[0][0];
+        expect(privateCopy).toContain('target: [REDACTED] (configured: [REDACTED])');
+        expect(privateCopy).not.toContain('192.168.1.50');
+        expect(privateCopy).not.toContain('localhost');
+        expect(privateCopy).not.toContain('25575');
+
+        rerender(
+            <IntlProvider
+                locale="ja"
+                messages={messages.ja}
+            >
+                <ErrorMessage
+                    error={{method: 'world.setBlock', origin: 'server', code: -32000, reason: 'out_of_bounds'}}
+                    hello={{protocol: '24.0.0', mc_version: '26.3', server: {name: 'McRemote', version: '2400.2.0'}}}
+                    target="dotnet-sb.mc-remote.com"
+                />
+            </IntlProvider>
+        );
+        fireEvent.click(screen.getByRole('button', {name: 'コピー'}));
+        await waitFor(() => expect(clipboard.writeText).toHaveBeenCalledTimes(2));
+        expect(clipboard.writeText.mock.calls[1][0]).toContain('target: dotnet-sb.mc-remote.com');
     } finally {
         delete navigator.clipboard;
     }

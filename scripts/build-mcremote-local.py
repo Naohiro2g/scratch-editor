@@ -294,7 +294,7 @@ def build(args):
             files['scratch/' + path.relative_to(gui).as_posix()] = data
     for name in ['launcher.mjs', 'setup.html', 'setup.mjs', 'editor-tab.mjs', 'connection-targets.mjs']:
         files['app/' + name] = (ROOT / 'mc-remote/local' / name).read_bytes()
-    for name in ['extension-card.png', 'connect-block.png']:
+    for name in ['extension-card.png', 'wirescope-mini.png']:
         files['app/guide-images/' + name] = (ROOT / 'mc-remote/local/guide-images' / name).read_bytes()
     source = source_archive()
     files['source/scratch-source.tar.gz'] = source

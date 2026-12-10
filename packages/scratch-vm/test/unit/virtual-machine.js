@@ -107,11 +107,42 @@ test('connectMcRemote loads mcremote if needed and delegates connect/cancelConne
 
     await vm.connectMcRemote();
     await vm.cancelMcRemoteConnect();
+    await vm.forgetMcRemoteSessionToken();
     t.same(calls, [
         ['load', 'mcremote'],
         ['extension_0_mcremote', 'connect'],
-        ['extension_0_mcremote', 'cancelConnect']
+        ['extension_0_mcremote', 'cancelConnect'],
+        ['extension_0_mcremote', 'forgetSessionToken']
     ]);
+    t.end();
+});
+
+test('setMcRemoteConnectionTarget emits hasSessionToken before the extension is loaded', t => {
+    const previousStorage = global.localStorage;
+    const store = new Map([
+        ['mcremote.sessionToken.v2:minecraft', 'saved-mc'],
+        ['mcremote.sessionToken.v2:unity', '']
+    ]);
+    global.localStorage = {
+        getItem: key => (store.has(key) ? store.get(key) : null)
+    };
+    t.teardown(() => {
+        global.localStorage = previousStorage;
+    });
+
+    const vm = new VirtualMachine();
+    const snapshots = [];
+    vm.runtime.on(Runtime.MCREMOTE_OBSERVATION_UPDATE, snapshot => snapshots.push(snapshot));
+    vm.setMcRemoteRuntimeConfig({
+        targetRouting: 'id',
+        defaultSandbox: 'minecraft',
+        bridgeUrl: 'ws://127.0.0.1:8602',
+        connectionEnabled: true,
+        releaseIdentity: '2400.2.0'
+    });
+    t.equal(snapshots.slice(-1)[0].hasSessionToken, true);
+    vm.setMcRemoteConnectionTarget({sandboxRoute: 'unity', label: '.NET箱庭'});
+    t.equal(snapshots.slice(-1)[0].hasSessionToken, false);
     t.end();
 });
 

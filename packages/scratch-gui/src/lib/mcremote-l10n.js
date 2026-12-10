@@ -69,7 +69,8 @@ const mcremoteMessages = {
         'gui.mcremote.error.zeroDirection': '向きの x・y・z のうち、少なくとも1つを0以外にしてください。',
         'gui.mcremote.error.invalidInput': '「{operation}」ブロックの入力値を確認してください。',
         'gui.mcremote.error.unknownBlock': 'この接続先では、そのブロックIDは使えません。カタログから選んでください。',
-        'gui.mcremote.error.permission': 'この接続先で「{operation}」を実行する権限がありません。',
+        'gui.mcremote.error.permission':
+            'この接続先で「{operation}」を実行する権限がありません。前の人のペアリングが残っているときは、「保存したペアリングを消す」を押してから「接続する」でペアリングし直してください。',
         'gui.mcremote.error.rejected': '接続先が「{operation}」を拒否しました。理由は「エラーの詳細」にあります。',
         'gui.mcremote.error.failed': '「{operation}」に失敗しました。理由は「エラーの詳細」にあります。',
         'gui.mcremote.error.completionUnknown': '「{operation}」が完了したか確認できませんでした。',
@@ -161,10 +162,13 @@ const mcremoteMessages = {
         'gui.mcremote.wireScope.actionConnectionDisabled': 'このショーケースページでは 接続先の操作が無効です。',
         'gui.mcremote.wireScope.actionPairAgain': '{connectButton}を押して、もう一度ペアリングしてください。',
         'gui.mcremote.wireScope.actionProtocolMismatch': 'Scratch と mc-remote サーバーのバージョンを揃えてください。',
+        'gui.mcremote.wireScope.actionPermissionDenied':
+            'この接続先を使う権限がありません。前の人のペアリングが残っているときは、{forgetButton}を押してから{connectButton}でペアリングし直してください。',
         'gui.mcremote.wireScope.actionRequired': '次にすること',
         'gui.mcremote.wireScope.actionRetry': 'もう一度、{connectButton}を押してください。',
         'gui.mcremote.wireScope.cancelButton': 'キャンセル',
         'gui.mcremote.wireScope.connectButton': '接続する',
+        'gui.mcremote.wireScope.forgetButton': '保存したペアリングを消す',
         'gui.mcremote.wireScope.switchButton': '切り替える',
         'gui.mcremote.wireScope.configuredTarget': '設定先',
         'gui.mcremote.wireScope.actualTarget': '実接続先',
@@ -365,7 +369,9 @@ const mcremoteMessages = {
         'gui.mcremote.error.zeroDirection': 'むきの x・y・z のうち、すくなくとも1つを0いがいにしてください。',
         'gui.mcremote.error.invalidInput': '「{operation}」ブロックにいれたあたいをたしかめてください。',
         'gui.mcremote.error.unknownBlock': 'このせつぞくさきでは、そのブロックIDはつかえません。カタログからえらんでください。',
-        'gui.mcremote.error.permission': 'このせつぞくさきでは「{operation}」をじっこうするきょかがありません。',
+        'gui.mcremote.error.permission':
+            'このせつぞくさきでは「{operation}」をじっこうするきょかがありません。' +
+            'まえのひとのペアリングがのこっているときは、「ほぞんしたペアリングをけす」をおしてから「せつぞくする」でペアリングしなおしてください。',
         'gui.mcremote.error.rejected':
             'せつぞくさきが「{operation}」をうけつけませんでした。りゆうは「エラーのしょうさい」にあります。',
         'gui.mcremote.error.failed': '「{operation}」にしっぱいしました。りゆうは「エラーのしょうさい」にあります。',
@@ -461,10 +467,13 @@ const mcremoteMessages = {
             '{connectButton}をおして、もういちどペアリングしてください。',
         'gui.mcremote.wireScope.actionProtocolMismatch':
             'Scratch と mc-remote サーバーのバージョンをそろえてください。',
+        'gui.mcremote.wireScope.actionPermissionDenied':
+            'このせつぞくさきをつかうきょかがありません。まえのひとのペアリングがのこっているときは、{forgetButton}をおしてから{connectButton}でペアリングしなおしてください。',
         'gui.mcremote.wireScope.actionRequired': 'つぎにすること',
         'gui.mcremote.wireScope.actionRetry': 'もういちど、{connectButton}をおしてください。',
         'gui.mcremote.wireScope.cancelButton': 'キャンセル',
         'gui.mcremote.wireScope.connectButton': 'せつぞくする',
+        'gui.mcremote.wireScope.forgetButton': 'ほぞんしたペアリングをけす',
         'gui.mcremote.wireScope.switchButton': 'きりかえる',
         'gui.mcremote.wireScope.configuredTarget': 'せっていしたせつぞくさき',
         'gui.mcremote.wireScope.actualTarget': 'いまのせつぞくさき',

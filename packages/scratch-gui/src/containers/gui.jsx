@@ -60,6 +60,7 @@ class GUI extends React.Component {
         super(props);
         this.handleMcRemoteConnect = this.handleMcRemoteConnect.bind(this);
         this.handleMcRemoteCancelConnect = this.handleMcRemoteCancelConnect.bind(this);
+        this.handleMcRemoteForgetSessionToken = this.handleMcRemoteForgetSessionToken.bind(this);
     }
     componentDidMount () {
         this.props.onStorageInit(this.props.storage.scratchStorage);
@@ -120,6 +121,11 @@ class GUI extends React.Component {
             this.props.vm.cancelMcRemoteConnect().catch(() => {});
         }
     }
+    handleMcRemoteForgetSessionToken () {
+        if (this.props.vm && typeof this.props.vm.forgetMcRemoteSessionToken === 'function') {
+            this.props.vm.forgetMcRemoteSessionToken().catch(() => {});
+        }
+    }
     render () {
         if (this.props.isError) {
             throw new Error(
@@ -152,6 +158,7 @@ class GUI extends React.Component {
                 loading={fetchingProject || isLoading || loadingStateVisible}
                 onMcRemoteCancelConnect={this.handleMcRemoteCancelConnect}
                 onMcRemoteConnect={this.handleMcRemoteConnect}
+                onMcRemoteForgetSessionToken={this.handleMcRemoteForgetSessionToken}
                 {...componentProps}
             >
                 {children}
@@ -187,6 +194,8 @@ GUI.propTypes = {
     }),
     mcremoteObservation: PropTypes.shape({
         status: PropTypes.string,
+        connecting: PropTypes.bool,
+        hasSessionToken: PropTypes.bool,
         streamId: PropTypes.string,
         connectionTarget: PropTypes.shape({
             sandboxRoute: PropTypes.string,

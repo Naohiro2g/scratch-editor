@@ -65,7 +65,7 @@ cp -a mc-remote/block-reference/site/images/. mc-remote/block-reference/site/232
 | `../../scripts/build-mcremote-block-reference.cjs` | 対象エディターから定義と画像を取り出し、ページを生成するスクリプト |
 | `site/index.html` | 現行版の一覧ページ |
 | `site/blocks.json` | 現行版の一覧データ。Scratch release、protocol、source commitを含む |
-| `site/images/` | 53ブロックと組み合わせ例2件のSVG画像 |
+| `site/images/` | 52ブロックと組み合わせ例2件のSVG画像 |
 | `site/<release>/` | releaseごとの一覧ページ、データ、画像 |
 
 画像は実際のScratch BlocksのSVGを使います。CSSと画像参照を埋め込み、エディターを開かずに表示できる形にしています。ブロック名・引数・初期値・選択肢はVMに登録された定義から取り出し、非表示ブロックや区切り線、入力用メニューだけのブロックは一覧に含めません。

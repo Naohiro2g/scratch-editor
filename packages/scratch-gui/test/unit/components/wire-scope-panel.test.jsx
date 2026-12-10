@@ -254,13 +254,91 @@ describe('WireScopePanel', () => {
 
         const alert = screen.getByRole('alert');
         expect(alert).toHaveTextContent(expected);
-        const chip = alert.querySelector('[data-inline-button-chip="true"]');
+        const chips = alert.querySelectorAll('[data-inline-button-chip="true"]');
         if (chipLabel) {
-            expect(chip).toHaveTextContent(chipLabel);
+            expect(chips).toHaveLength(1);
+            expect(chips[0]).toHaveTextContent(chipLabel);
         } else {
-            expect(chip).toBeNull();
+            expect(chips).toHaveLength(0);
         }
         expect(screen.queryByText('raw transport detail')).not.toBeInTheDocument();
+    });
+
+    test('shows dual-chip forget and connect guidance when permission_denied occurs', () => {
+        renderPanel({
+            status: 'error',
+            hasSessionToken: true,
+            lastError: {reason: 'permission_denied', message: 'permission denied'}
+        });
+        expand();
+
+        const alert = screen.getByRole('alert');
+        expect(alert).toHaveTextContent('保存したペアリングを消すを押してから接続するでペアリングし直してください。');
+        const chips = Array.from(alert.querySelectorAll('[data-inline-button-chip="true"]'))
+            .map(node => node.textContent);
+        expect(chips).toEqual(['保存したペアリングを消す', '接続する']);
+    });
+
+    test('auto-expands when a live connect attempt fails with an error', () => {
+        const {rerenderPanel} = renderPanel({status: 'disconnected', connecting: true});
+        expect(screen.getByRole('button', {name: 'WireScope mini を開く'})).toBeInTheDocument();
+
+        rerenderPanel({
+            status: 'error',
+            connecting: false,
+            hasSessionToken: true,
+            lastError: {reason: 'permission_denied'}
+        });
+        expect(screen.getByRole('button', {name: 'WireScope mini を閉じる'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: '保存したペアリングを消す'})).toBeInTheDocument();
+    });
+
+    test.each([
+        ['disconnected', 'ja', '保存したペアリングを消す'],
+        ['connected', 'ja', '保存したペアリングを消す'],
+        ['closed', 'ja', '保存したペアリングを消す'],
+        ['error', 'ja', '保存したペアリングを消す'],
+        ['error', 'ja-Hira', 'ほぞんしたペアリングをけす'],
+        ['error', 'en', 'Forget saved pairing']
+    ])('shows forget button in %s (%s) when a token is saved and invokes callback', (status, locale, label) => {
+        const onForgetSessionToken = jest.fn();
+        renderPanel(
+            {status, hasSessionToken: true},
+            {onForgetSessionToken},
+            locale
+        );
+        if (status !== 'connected') {
+            fireEvent.click(screen.getByRole('button', {name: /WireScope mini/}));
+        }
+        const button = screen.getByRole('button', {name: label});
+        fireEvent.click(button);
+        expect(onForgetSessionToken).toHaveBeenCalledTimes(1);
+    });
+
+    test('hides forget button when no token is saved, while busy, or when connectivity is disabled', () => {
+        const {rerenderPanel} = renderPanel({status: 'disconnected', hasSessionToken: false});
+        expand();
+        expect(screen.queryByRole('button', {name: '保存したペアリングを消す'})).not.toBeInTheDocument();
+
+        rerenderPanel({status: 'disconnected', connecting: true, hasSessionToken: true});
+        expect(screen.queryByRole('button', {name: '保存したペアリングを消す'})).not.toBeInTheDocument();
+
+        rerenderPanel({status: 'pairing', pairCode: '123-456', hasSessionToken: true});
+        expect(screen.queryByRole('button', {name: '保存したペアリングを消す'})).not.toBeInTheDocument();
+
+        const {unmount} = renderPanel(
+            {status: 'error', hasSessionToken: true},
+            {connectionEnabled: false}
+        );
+        expect(screen.queryByRole('button', {name: '保存したペアリングを消す'})).not.toBeInTheDocument();
+        unmount();
+
+        renderPanel({
+            status: 'error',
+            hasSessionToken: true,
+            lastError: {reason: 'connection_disabled'}
+        });
+        expect(screen.queryByRole('button', {name: '保存したペアリングを消す'})).not.toBeInTheDocument();
     });
 
     test('shows the latest operation failure independently of the connection', () => {

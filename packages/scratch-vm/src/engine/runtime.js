@@ -760,6 +760,14 @@ class Runtime extends EventEmitter {
     }
 
     /**
+     * Event name when the selected McRemote connection target changes.
+     * @constant {string}
+     */
+    static get MCREMOTE_CONNECTION_TARGET_CHANGED () {
+        return 'MCREMOTE_CONNECTION_TARGET_CHANGED';
+    }
+
+    /**
      * Event name for reporting that blocksInfo was updated.
      * @constant {string}
      */
@@ -2344,11 +2352,60 @@ class Runtime extends EventEmitter {
     }
 
     /**
+     * @returns {boolean} whether a saved McRemote session token exists for the selected target.
+     * @private
+     */
+    _hasMcRemoteSessionToken () {
+        if (typeof localStorage === 'undefined') return false;
+        const route = (this._mcremoteConnectionTarget && this._mcremoteConnectionTarget.sandboxRoute) ||
+            (this._mcremoteRuntimeConfig && this._mcremoteRuntimeConfig.defaultSandbox) || '';
+        if (!route) return false;
+        const prefix = this._mcremoteRuntimeConfig && this._mcremoteRuntimeConfig.targetRouting === 'id' ?
+            'mcremote.sessionToken.v2:' : 'mcremote.sessionToken.v1:';
+        try {
+            return Boolean(localStorage.getItem(`${prefix}${encodeURIComponent(route)}`));
+        } catch {
+            return false;
+        }
+    }
+
+    /**
+     * Notify McRemote observers of target changes before the extension loads.
+     * @private
+     */
+    _notifyMcRemoteConnectionTargetChanged () {
+        this.emit(Runtime.MCREMOTE_CONNECTION_TARGET_CHANGED, this._mcremoteConnectionTarget);
+        if (this.listenerCount(Runtime.MCREMOTE_CONNECTION_TARGET_CHANGED) === 0) {
+            this.emit(Runtime.MCREMOTE_OBSERVATION_UPDATE, {
+                status: 'disconnected',
+                connecting: false,
+                hasSessionToken: Boolean(
+                    this._mcremoteRuntimeConfig &&
+                    this._mcremoteRuntimeConfig.connectionEnabled &&
+                    this._hasMcRemoteSessionToken()
+                ),
+                streamId: 'default',
+                sourceKind: 'scratch',
+                displayAlias: '',
+                connectionTarget: null,
+                pairCode: '',
+                pairCommand: '',
+                hello: null,
+                lastError: null,
+                lastOperationError: null,
+                frameLog: [],
+                droppedFrames: 0
+            });
+        }
+    }
+
+    /**
      * Set the current McRemote Sandbox route for future McRemote connections.
      * @param {string|object} target - sandbox route string or target metadata.
      */
     setMcRemoteConnectionTarget (target) {
         this._mcremoteConnectionTarget = this._normalizeMcRemoteConnectionTarget(target);
+        this._notifyMcRemoteConnectionTargetChanged();
     }
 
     /**
@@ -2381,6 +2438,7 @@ class Runtime extends EventEmitter {
             sandboxRoute: config.defaultSandbox || '',
             label: ''
         };
+        this._notifyMcRemoteConnectionTargetChanged();
     }
 
     /**

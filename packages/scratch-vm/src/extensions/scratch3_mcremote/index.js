@@ -490,6 +490,13 @@ class Scratch3McRemoteBlocks {
         this._eventPollPromise = null;
         this._eventStatus = initialEventStatus();
         this._eventPollErrorNoticeShown = false;
+
+        if (this.runtime && typeof this.runtime.on === 'function') {
+            this.runtime.on(Runtime.MCREMOTE_CONNECTION_TARGET_CHANGED, () => {
+                this._emitObservation();
+            });
+        }
+        this._emitObservation();
     }
 
     /**
@@ -1885,6 +1892,10 @@ class Scratch3McRemoteBlocks {
         return {
             status: this._connectionStatus,
             connecting: this._connecting,
+            hasSessionToken: Boolean(
+                this._runtimeConfig().connectionEnabled &&
+                this._readSessionToken(this._resolveConnectionTarget().sandboxRoute)
+            ),
             streamId: this._streamId,
             sourceKind: 'scratch',
             displayAlias: this._displayAlias,
@@ -2290,9 +2301,12 @@ class Scratch3McRemoteBlocks {
     _assertTargetGeneration (generation) {
         if (generation !== this._targetGeneration) {
             const reason = this._generationResetReason || 'connection_target_changed';
-            const message = reason === 'connection_cancelled' ?
-                'McRemote connection cancelled' :
-                'McRemote connection target changed';
+            let message = 'McRemote connection target changed';
+            if (reason === 'connection_cancelled') {
+                message = 'McRemote connection cancelled';
+            } else if (reason === 'session_token_forgotten') {
+                message = 'McRemote session token forgotten';
+            }
             throw Object.assign(new McRemoteNotSentError(message, this._connectionEpoch),
                 {localReason: reason});
         }
@@ -2670,14 +2684,15 @@ class Scratch3McRemoteBlocks {
     }
 
     /**
+     * @param {string} [sandboxRoute] - target route owning the token.
      * @returns {string} saved session token, or empty string.
      * @private
      */
-    _readSessionToken () {
+    _readSessionToken (sandboxRoute = this._currentConnectionTarget().sandboxRoute) {
         const storage = this._storage();
-        if (!storage) return '';
+        if (!storage || !sandboxRoute) return '';
         try {
-            return storage.getItem(this._sessionTokenStorageKey()) || '';
+            return storage.getItem(this._sessionTokenStorageKey(sandboxRoute)) || '';
         } catch {
             return '';
         }
@@ -2695,27 +2710,29 @@ class Scratch3McRemoteBlocks {
         } catch {
             // localStorage can be unavailable in private browsing or tests.
         }
+        this._emitObservation();
     }
 
     /**
+     * @param {string} [sandboxRoute] - target route owning the token.
      * @private
      */
-    _clearSessionToken () {
+    _clearSessionToken (sandboxRoute = this._currentConnectionTarget().sandboxRoute) {
         const storage = this._storage();
-        if (!storage) return;
+        if (!storage || !sandboxRoute) return;
         try {
-            storage.removeItem(this._sessionTokenStorageKey());
+            storage.removeItem(this._sessionTokenStorageKey(sandboxRoute));
         } catch {
             // localStorage can be unavailable in private browsing or tests.
         }
     }
 
     /**
+     * @param {string} [sandboxRoute] - target route owning the token.
      * @returns {string} route-scoped session token storage key.
      * @private
      */
-    _sessionTokenStorageKey () {
-        const sandboxRoute = this._currentConnectionTarget().sandboxRoute;
+    _sessionTokenStorageKey (sandboxRoute = this._currentConnectionTarget().sandboxRoute) {
         const prefix = this._runtimeConfig().targetRouting === 'id' ?
             'mcremote.sessionToken.v2:' : SESSION_TOKEN_STORAGE_KEY_PREFIX;
         return `${prefix}${encodeURIComponent(sandboxRoute)}`;
@@ -3304,6 +3321,51 @@ class Scratch3McRemoteBlocks {
         this._lastError = null;
         this._transportDiagnostic = null;
         this._setConnectionStatus(ConnectionStatus.DISCONNECTED);
+    }
+
+    /**
+     * Discard the locally stored session token for the selected target and
+     * close any active connection on that target without reconnecting.
+     */
+    forgetSessionToken () {
+        if (!this._runtimeConfig().connectionEnabled) return;
+        const selectedTarget = this._resolveConnectionTarget();
+        const selectedRoute = selectedTarget && selectedTarget.sandboxRoute;
+        if (!selectedRoute) return;
+        this._clearSessionToken(selectedRoute);
+        if (this._connectionTarget && this._connectionTarget.sandboxRoute !== selectedRoute) {
+            this._emitObservation();
+            return;
+        }
+        this._generationResetReason = 'session_token_forgotten';
+        this._targetGeneration++;
+        this._connectionAttempt++;
+        this._connecting = false;
+        this._hasConnected = false;
+        this._openPromise = null;
+        this._reconnectPromise = null;
+        this._lastSuccessfulHello = null;
+        this._confirmedBuild = null;
+        this._connectionTarget = null;
+        this._pairingInProgress = false;
+        this._pairCode = '';
+        this._pairCommand = '';
+        this._disconnectedCommandNoticeShown = false;
+        this._connectionClock.clearTimeout(this._responseTimer);
+        this._responseTimer = null;
+        const socket = this._socket;
+        this._socket = null;
+        const error = Object.assign(
+            new McRemoteNotSentError('McRemote session token forgotten', this._connectionEpoch),
+            {localReason: 'session_token_forgotten'}
+        );
+        const cancelDial = this._cancelDial;
+        this._cancelDial = null;
+        if (cancelDial) cancelDial(error);
+        this._rejectPending(error);
+        this._rejectOutboundQueue(error);
+        if (socket) socket.close();
+        this._resetObservationForConnection();
     }
 
     connectTo (args) {

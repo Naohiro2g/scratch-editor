@@ -101,6 +101,11 @@ const messages = defineMessages({
         defaultMessage: 'Cancel',
         description: 'Button in WireScope mini that cancels an in-flight connection or pairing attempt'
     },
+    forgetButton: {
+        id: 'gui.mcremote.wireScope.forgetButton',
+        defaultMessage: 'Forget saved pairing',
+        description: 'Button in WireScope mini that forgets the locally saved session token for the selected target'
+    },
     collapse: {
         id: 'gui.mcremote.wireScope.collapse',
         defaultMessage: 'Collapse WireScope mini',
@@ -160,6 +165,14 @@ const messages = defineMessages({
         id: 'gui.mcremote.wireScope.actionProtocolMismatch',
         defaultMessage: 'Use matching Scratch and mc-remote server versions.',
         description: 'Action shown when Scratch and the McRemote server use incompatible protocols'
+    },
+    actionPermissionDenied: {
+        id: 'gui.mcremote.wireScope.actionPermissionDenied',
+        defaultMessage:
+            'You do not have permission to use this target. If a previous player’s pairing is saved, ' +
+            'click {forgetButton} and then {connectButton} to pair again.',
+        description:
+            'Action shown when connection fails with permission_denied, guiding how to forget a previous player token'
     },
     actionPairAgain: {
         id: 'gui.mcremote.wireScope.actionPairAgain',
@@ -342,6 +355,7 @@ const connectionAction = function (state) {
     if (reason === 'not_connected') return messages.actionConnect;
     if (reason === 'connection_disabled') return messages.actionConnectionDisabled;
     if (reason === 'protocol_mismatch') return messages.actionProtocolMismatch;
+    if (reason === 'permission_denied') return messages.actionPermissionDenied;
     if (AUTH_REASONS.includes(reason)) return messages.actionPairAgain;
     if (
         state.status === 'closed' ||
@@ -361,19 +375,24 @@ const WireScopePanel = ({
     colorMode,
     wireScopeUrl,
     onConnect,
-    onCancelConnect
+    onCancelConnect,
+    onForgetSessionToken
 }) => {
     const intl = useIntl();
     const [isCollapsed, setIsCollapsed] = useState(true);
     const [highlightedErrorKey, setHighlightedErrorKey] = useState(null);
     const openedForConnect = useRef(false);
+    const wasConnecting = useRef(false);
     const state = snapshot || {};
     useEffect(() => {
-        if (!openedForConnect.current && (state.status === 'pairing' || state.status === 'connected')) {
+        const failedConnect = wasConnecting.current && !state.connecting && state.status === 'error';
+        wasConnecting.current = Boolean(state.connecting);
+        if (!openedForConnect.current &&
+            (state.status === 'pairing' || state.status === 'connected' || failedConnect)) {
             openedForConnect.current = true;
             setIsCollapsed(false);
         }
-    }, [state.status]);
+    }, [state.connecting, state.status]);
     const isBusy = state.status === 'pairing' || Boolean(state.connecting);
     const currentStatus = statusInfo(state.status, state.connecting);
     const statusText = intl.formatMessage(currentStatus.message);
@@ -414,12 +433,21 @@ const WireScopePanel = ({
             <FormattedMessage {...messages.switchButton} />
         </span>
     );
+    const forgetChip = (
+        <span
+            className={styles.inlineSecondaryButtonChip}
+            data-inline-button-chip="true"
+        >
+            <FormattedMessage {...messages.forgetButton} />
+        </span>
+    );
     const nextAction = connectSelected ? (
         <FormattedMessage
             {...targetActionMessage}
             values={{
                 connectButton: connectChip,
                 switchButton: switchChip,
+                forgetButton: forgetChip,
                 target: targetLabel(connectionTarget, configuredRoute) || configuredRoute
             }}
         />
@@ -429,7 +457,8 @@ const WireScopePanel = ({
                 {...action}
                 values={{
                     connectButton: connectChip,
-                    switchButton: switchChip
+                    switchButton: switchChip,
+                    forgetButton: forgetChip
                 }}
             />
         )
@@ -461,11 +490,16 @@ const WireScopePanel = ({
             onConnect();
         }
     }, [isBusy, onCancelConnect, onConnect]);
+    const handleForgetSessionTokenClick = useCallback(() => {
+        openedForConnect.current = false;
+        onForgetSessionToken();
+    }, [onForgetSessionToken]);
     const openIndependent = useCallback(() => {
         launchWireScope(wireScopeUrl);
     }, [wireScopeUrl]);
 
     const canOperate = connectionEnabled && !(state.lastError && state.lastError.reason === 'connection_disabled');
+    const showForgetButton = canOperate && !isBusy && Boolean(state.hasSessionToken);
     let actionButton = null;
     if (canOperate) {
         if (isBusy) {
@@ -617,6 +651,21 @@ const WireScopePanel = ({
                             <strong>{nextAction}</strong>
                         </div>
                     ) : null}
+                    {showForgetButton ? (
+                        <div className={styles.forgetRow}>
+                            <button
+                                className={classNames(
+                                    styles.connectionButton,
+                                    styles.cancelButton,
+                                    styles.forgetButton
+                                )}
+                                type="button"
+                                onClick={handleForgetSessionTokenClick}
+                            >
+                                <FormattedMessage {...messages.forgetButton} />
+                            </button>
+                        </div>
+                    ) : null}
                     {state.status === 'connected' && state.displayAlias && wireScopeUrl ? (
                         <button
                             className={styles.launch}
@@ -648,10 +697,12 @@ WireScopePanel.propTypes = {
     colorMode: PropTypes.string,
     onCancelConnect: PropTypes.func,
     onConnect: PropTypes.func,
+    onForgetSessionToken: PropTypes.func,
     wireScopeUrl: PropTypes.string,
     snapshot: PropTypes.shape({
         status: PropTypes.string,
         connecting: PropTypes.bool,
+        hasSessionToken: PropTypes.bool,
         sourceKind: PropTypes.string,
         displayAlias: PropTypes.string,
         connectionTarget: PropTypes.shape({
@@ -671,7 +722,8 @@ WireScopePanel.propTypes = {
 WireScopePanel.defaultProps = {
     connectionEnabled: true,
     onCancelConnect: () => {},
-    onConnect: () => {}
+    onConnect: () => {},
+    onForgetSessionToken: () => {}
 };
 
 export default WireScopePanel;

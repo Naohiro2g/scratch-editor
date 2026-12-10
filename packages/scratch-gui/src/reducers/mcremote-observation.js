@@ -3,6 +3,7 @@ const UPDATE = 'scratch-gui/mcremote-observation/UPDATE';
 const initialState = {
     status: 'disconnected',
     connecting: false,
+    hasSessionToken: false,
     streamId: 'default',
     sourceKind: 'scratch',
     displayAlias: '',
