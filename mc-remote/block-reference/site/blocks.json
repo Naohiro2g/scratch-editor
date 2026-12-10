@@ -1,8 +1,8 @@
 {
-  "release": "2400.0.0",
+  "release": "2400.2.0",
   "protocol": "24.0.0",
-  "sourceRef": "7d797d351e065c251f5e2cc2a7132637e3e67d04",
-  "sourceCommit": "7d797d351e065c251f5e2cc2a7132637e3e67d04",
+  "sourceRef": "HEAD",
+  "sourceCommit": "52b02cb74912d539785f1164fb4a69babd41473f",
   "locale": "ja",
   "categories": {
     "connection": "接続・ペアリング",
@@ -19,26 +19,6 @@
     "event": "イベント"
   },
   "blocks": [
-    {
-      "opcode": "connect",
-      "text": "接続する",
-      "blockType": "command",
-      "category": "connection",
-      "title": "接続先につなぐ",
-      "description": "エディターで選んだ接続先につなぎます。初めての接続では、接続先でペアリングを行います。",
-      "methods": [
-        "hello",
-        "auth.pairBegin",
-        "auth.pairPoll"
-      ],
-      "related": [],
-      "targets": [
-        "unity"
-      ],
-      "arguments": [],
-      "imageWidth": 96,
-      "imageHeight": 72
-    },
     {
       "opcode": "setDimension",
       "text": "建築する次元を [DIMENSION] にする",
@@ -90,8 +70,8 @@
           "acceptReporters": true
         }
       ],
-      "imageWidth": 380,
-      "imageHeight": 72
+      "imageWidth": 437,
+      "imageHeight": 81
     },
     {
       "opcode": "setBuildOrigin",
@@ -134,8 +114,8 @@
           "defaultLabel": 200
         }
       ],
-      "imageWidth": 369,
-      "imageHeight": 72
+      "imageWidth": 426,
+      "imageHeight": 81
     },
     {
       "opcode": "setBuildMode",
@@ -193,8 +173,8 @@
           "defaultLabel": 0.25
         }
       ],
-      "imageWidth": 609,
-      "imageHeight": 72
+      "imageWidth": 666,
+      "imageHeight": 81
     },
     {
       "opcode": "flushBuildCommands",
@@ -220,8 +200,8 @@
         "unity"
       ],
       "arguments": [],
-      "imageWidth": 304,
-      "imageHeight": 72
+      "imageWidth": 361,
+      "imageHeight": 81
     },
     {
       "opcode": "isMcRemoteError",
@@ -254,8 +234,8 @@
           "defaultLabel": "⟦mcr-error:unknown_block⟧"
         }
       ],
-      "imageWidth": 421,
-      "imageHeight": 56
+      "imageWidth": 478,
+      "imageHeight": 65
     },
     {
       "opcode": "catalogToList",
@@ -321,8 +301,8 @@
           "defaultLabel": "catalog list"
         }
       ],
-      "imageWidth": 452,
-      "imageHeight": 72
+      "imageWidth": 509,
+      "imageHeight": 81
     },
     {
       "opcode": "postToChat",
@@ -353,8 +333,8 @@
           "defaultLabel": "Hello, Minecraft!"
         }
       ],
-      "imageWidth": 314,
-      "imageHeight": 72
+      "imageWidth": 371,
+      "imageHeight": 81
     },
     {
       "opcode": "getHeight",
@@ -394,8 +374,8 @@
           "defaultLabel": 0
         }
       ],
-      "imageWidth": 270,
-      "imageHeight": 56
+      "imageWidth": 327,
+      "imageHeight": 65
     },
     {
       "opcode": "getHeightBelow",
@@ -443,8 +423,8 @@
           "defaultLabel": 0
         }
       ],
-      "imageWidth": 390,
-      "imageHeight": 56
+      "imageWidth": 447,
+      "imageHeight": 65
     },
     {
       "opcode": "setBlock",
@@ -515,8 +495,8 @@
           "defaultLabel": ""
         }
       ],
-      "imageWidth": 594,
-      "imageHeight": 72
+      "imageWidth": 636,
+      "imageHeight": 81
     },
     {
       "opcode": "setBlocks",
@@ -607,8 +587,8 @@
           "defaultLabel": ""
         }
       ],
-      "imageWidth": 847,
-      "imageHeight": 72
+      "imageWidth": 889,
+      "imageHeight": 81
     },
     {
       "opcode": "getBlock",
@@ -664,8 +644,8 @@
           "defaultLabel": 0
         }
       ],
-      "imageWidth": 353,
-      "imageHeight": 56
+      "imageWidth": 410,
+      "imageHeight": 65
     },
     {
       "opcode": "getBlocks",
@@ -748,8 +728,8 @@
           "defaultLabel": "block list"
         }
       ],
-      "imageWidth": 823,
-      "imageHeight": 72
+      "imageWidth": 865,
+      "imageHeight": 81
     },
     {
       "opcode": "blockInfoId",
@@ -782,8 +762,8 @@
           "defaultLabel": "minecraft:stone"
         }
       ],
-      "imageWidth": 268,
-      "imageHeight": 56
+      "imageWidth": 333,
+      "imageHeight": 65
     },
     {
       "opcode": "blockInfoState",
@@ -816,8 +796,8 @@
           "defaultLabel": "minecraft:oak_log[axis=y]"
         }
       ],
-      "imageWidth": 291,
-      "imageHeight": 56
+      "imageWidth": 356,
+      "imageHeight": 65
     },
     {
       "opcode": "blockInfoStateProperty",
@@ -858,8 +838,8 @@
           "defaultLabel": "axis"
         }
       ],
-      "imageWidth": 342,
-      "imageHeight": 56
+      "imageWidth": 407,
+      "imageHeight": 65
     },
     {
       "opcode": "blockInfoHasStateProperty",
@@ -896,8 +876,8 @@
           "defaultLabel": "axis"
         }
       ],
-      "imageWidth": 430,
-      "imageHeight": 56
+      "imageWidth": 487,
+      "imageHeight": 65
     },
     {
       "opcode": "setPlayerXYZ",
@@ -949,8 +929,8 @@
           "defaultLabel": 0
         }
       ],
-      "imageWidth": 414,
-      "imageHeight": 72
+      "imageWidth": 471,
+      "imageHeight": 81
     },
     {
       "opcode": "setPlayerPos",
@@ -1027,8 +1007,8 @@
           "defaultLabel": 0
         }
       ],
-      "imageWidth": 597,
-      "imageHeight": 72
+      "imageWidth": 654,
+      "imageHeight": 81
     },
     {
       "opcode": "setPlayerDirection",
@@ -1075,8 +1055,8 @@
           "defaultLabel": 0
         }
       ],
-      "imageWidth": 421,
-      "imageHeight": 72
+      "imageWidth": 478,
+      "imageHeight": 81
     },
     {
       "opcode": "setPlayerPose",
@@ -1169,8 +1149,8 @@
           "defaultLabel": 0
         }
       ],
-      "imageWidth": 846,
-      "imageHeight": 72
+      "imageWidth": 903,
+      "imageHeight": 81
     },
     {
       "opcode": "playerAttribute",
@@ -1237,8 +1217,8 @@
           "acceptReporters": false
         }
       ],
-      "imageWidth": 216,
-      "imageHeight": 56
+      "imageWidth": 278,
+      "imageHeight": 65
     },
     {
       "opcode": "playerDirection",
@@ -1289,8 +1269,8 @@
           "acceptReporters": false
         }
       ],
-      "imageWidth": 220,
-      "imageHeight": 56
+      "imageWidth": 277,
+      "imageHeight": 65
     },
     {
       "opcode": "spawnEntity",
@@ -1357,8 +1337,8 @@
           "defaultLabel": "entity handle"
         }
       ],
-      "imageWidth": 846,
-      "imageHeight": 72
+      "imageWidth": 903,
+      "imageHeight": 81
     },
     {
       "opcode": "getNearbyEntities",
@@ -1429,8 +1409,8 @@
           "defaultLabel": "entity list"
         }
       ],
-      "imageWidth": 795,
-      "imageHeight": 72
+      "imageWidth": 836,
+      "imageHeight": 81
     },
     {
       "opcode": "entityInfo",
@@ -1491,8 +1471,8 @@
           "acceptReporters": false
         }
       ],
-      "imageWidth": 348,
-      "imageHeight": 56
+      "imageWidth": 405,
+      "imageHeight": 65
     },
     {
       "opcode": "removeEntity",
@@ -1524,8 +1504,8 @@
           "defaultLabel": "mcr_eh_..."
         }
       ],
-      "imageWidth": 322,
-      "imageHeight": 72
+      "imageWidth": 379,
+      "imageHeight": 81
     },
     {
       "opcode": "setEntityPose",
@@ -1620,8 +1600,8 @@
           "defaultLabel": 0
         }
       ],
-      "imageWidth": 976,
-      "imageHeight": 72
+      "imageWidth": 1033,
+      "imageHeight": 81
     },
     {
       "opcode": "setEntityDirection",
@@ -1673,8 +1653,8 @@
           "defaultLabel": 0
         }
       ],
-      "imageWidth": 551,
-      "imageHeight": 72
+      "imageWidth": 608,
+      "imageHeight": 81
     },
     {
       "opcode": "getEntityPose",
@@ -1707,8 +1687,8 @@
           "defaultLabel": "mcr_eh_..."
         }
       ],
-      "imageWidth": 298,
-      "imageHeight": 56
+      "imageWidth": 355,
+      "imageHeight": 65
     },
     {
       "opcode": "entityPoseInfo",
@@ -1769,8 +1749,8 @@
           "acceptReporters": false
         }
       ],
-      "imageWidth": 340,
-      "imageHeight": 56
+      "imageWidth": 397,
+      "imageHeight": 65
     },
     {
       "opcode": "entityDirection",
@@ -1826,8 +1806,8 @@
           "acceptReporters": false
         }
       ],
-      "imageWidth": 350,
-      "imageHeight": 56
+      "imageWidth": 407,
+      "imageHeight": 65
     },
     {
       "opcode": "setSign",
@@ -1926,8 +1906,8 @@
           "defaultLabel": ""
         }
       ],
-      "imageWidth": 634,
-      "imageHeight": 72
+      "imageWidth": 691,
+      "imageHeight": 81
     },
     {
       "opcode": "updateSignLine",
@@ -2029,8 +2009,8 @@
           "defaultLabel": ""
         }
       ],
-      "imageWidth": 575,
-      "imageHeight": 72
+      "imageWidth": 632,
+      "imageHeight": 81
     },
     {
       "opcode": "getSign",
@@ -2083,8 +2063,8 @@
           "defaultLabel": 0
         }
       ],
-      "imageWidth": 326,
-      "imageHeight": 56
+      "imageWidth": 383,
+      "imageHeight": 65
     },
     {
       "opcode": "signLineText",
@@ -2156,8 +2136,8 @@
           "acceptReporters": false
         }
       ],
-      "imageWidth": 313,
-      "imageHeight": 56
+      "imageWidth": 378,
+      "imageHeight": 65
     },
     {
       "opcode": "signLineColor",
@@ -2229,8 +2209,8 @@
           "acceptReporters": false
         }
       ],
-      "imageWidth": 297,
-      "imageHeight": 56
+      "imageWidth": 362,
+      "imageHeight": 65
     },
     {
       "opcode": "signLineHasDecoration",
@@ -2333,8 +2313,8 @@
           "acceptReporters": false
         }
       ],
-      "imageWidth": 437,
-      "imageHeight": 56
+      "imageWidth": 494,
+      "imageHeight": 65
     },
     {
       "opcode": "signIsWaxed",
@@ -2360,8 +2340,8 @@
           "defaultLabel": ""
         }
       ],
-      "imageWidth": 264,
-      "imageHeight": 56
+      "imageWidth": 321,
+      "imageHeight": 65
     },
     {
       "opcode": "spawnParticle",
@@ -2480,8 +2460,8 @@
           "acceptReporters": true
         }
       ],
-      "imageWidth": 1173,
-      "imageHeight": 72
+      "imageWidth": 1230,
+      "imageHeight": 81
     },
     {
       "opcode": "particleSpec",
@@ -2526,8 +2506,8 @@
           "defaultLabel": "minecraft:flame"
         }
       ],
-      "imageWidth": 520,
-      "imageHeight": 56
+      "imageWidth": 577,
+      "imageHeight": 65
     },
     {
       "opcode": "dustParticleSpec",
@@ -2603,8 +2583,8 @@
           "defaultLabel": 1
         }
       ],
-      "imageWidth": 658,
-      "imageHeight": 56
+      "imageWidth": 715,
+      "imageHeight": 65
     },
     {
       "opcode": "blockParticleSpec",
@@ -2661,8 +2641,8 @@
           "defaultLabel": ""
         }
       ],
-      "imageWidth": 688,
-      "imageHeight": 56
+      "imageWidth": 745,
+      "imageHeight": 65
     },
     {
       "opcode": "playSound",
@@ -2730,8 +2710,8 @@
           "defaultLabel": ""
         }
       ],
-      "imageWidth": 675,
-      "imageHeight": 72
+      "imageWidth": 716,
+      "imageHeight": 81
     },
     {
       "opcode": "playBlockSound",
@@ -2821,8 +2801,8 @@
           "defaultLabel": ""
         }
       ],
-      "imageWidth": 593,
-      "imageHeight": 72
+      "imageWidth": 635,
+      "imageHeight": 81
     },
     {
       "opcode": "soundOptions",
@@ -2883,8 +2863,8 @@
           "acceptReporters": false
         }
       ],
-      "imageWidth": 505,
-      "imageHeight": 56
+      "imageWidth": 562,
+      "imageHeight": 65
     },
     {
       "opcode": "strikeLightning",
@@ -2925,8 +2905,8 @@
           "defaultLabel": 0
         }
       ],
-      "imageWidth": 334,
-      "imageHeight": 72,
+      "imageWidth": 391,
+      "imageHeight": 81,
       "related": []
     },
     {
@@ -2946,8 +2926,8 @@
         }
       ],
       "arguments": [],
-      "imageWidth": 304,
-      "imageHeight": 89
+      "imageWidth": 361,
+      "imageHeight": 98
     },
     {
       "opcode": "whenChatPosted",
@@ -2976,8 +2956,8 @@
         ".NET箱庭ではペアリングした画面のチャット入力を受信します。"
       ],
       "arguments": [],
-      "imageWidth": 224,
-      "imageHeight": 89
+      "imageWidth": 281,
+      "imageHeight": 98
     },
     {
       "opcode": "whenProjectileHit",
@@ -2996,8 +2976,8 @@
         }
       ],
       "arguments": [],
-      "imageWidth": 208,
-      "imageHeight": 89
+      "imageWidth": 265,
+      "imageHeight": 98
     },
     {
       "opcode": "eventValue",
@@ -3128,8 +3108,8 @@
           "acceptReporters": false
         }
       ],
-      "imageWidth": 264,
-      "imageHeight": 56
+      "imageWidth": 326,
+      "imageHeight": 65
     },
     {
       "opcode": "eventStatus",
@@ -3185,8 +3165,8 @@
           "acceptReporters": false
         }
       ],
-      "imageWidth": 264,
-      "imageHeight": 56
+      "imageWidth": 326,
+      "imageHeight": 65
     }
   ]
 }
