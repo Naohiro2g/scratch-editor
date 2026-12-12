@@ -46,6 +46,12 @@ const {
 const SIGN_LINE_INDICES = [0, 1, 2, 3];
 const DIRECTION_AXES = ['x', 'y', 'z'];
 
+// eslint-disable-next-line @stylistic/max-len
+const menuIconURI = 'data:image/png;base64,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';
+
+// eslint-disable-next-line @stylistic/max-len
+const blockIconURI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAYAAACOEfKtAAAABmJLR0QA/wD/AP+gvaeTAAAgAElEQVR4nN2ceZBdVX7fP3d/776lt9d7q7UggdCGdiQhNCDEJkOGGMcZL1UTl10VxwwUhKQ8TlXiVMp2nEo8QxhmJnHZccVhhonj2TIwYBiWAbGIRQtCC1IjtVq99+vut9793pM/7tPrbrUWEM0wlV+VqtT33XfeOd/zO9/f9/zO716JX1I7u7a3yehseQDAHZn85uIjA9Ofd58uZtLn3YEL7cwtSxrNnqYH5VTnQ1Kk5wCE7OWj6sjj1uD0N5a+0l/4vPs4235pAJzas6zBa0s/oHZ3P4qmNiMr0LYq/nD8GEQh+MFUMDL0F/po5ZvNPztd/Hx7HNvnDuBPm5dnN65vflDZ1PKwpKk5ALrXkr92B4VM/GdjOU/u1BsweAQA4Qf5sG/kMW144Bst+6dKn1vn+RwBPLu2t6mq9j7Q3NbziKpozSRDWGYyduf9lNNNALiuB4Bh6ABkqgXaX/g/UJiEAAj9qWBo+OufJ0f+wgE8c8uSRtNoeVDu6HhI0rQcVR0sHfy4K257jrEvbORDVWIsnwegPZfjukDQ/toBjJE8aBE0OaCFIED4fj4aH33csid/4Rz5CwNwDscpajO2CkIGwwNFhrwGkxp5w6aStCmZGQbalgPQO95H1iqTtpPk3CS0+JDzIYzA1UGKIBlA+IvnyM8cwMm7m7N+c++DSlfnPI7z1ARdJ/fBwCEQIUSAHTJSDRlMt3GudRkCid6Jj+ipjNOZUiCpgAxICvSuZ/janeiBM58jh0ce06YGvtHy7GfLkZ8ZgE/3rm3qyrQ80Lu07RF6omaaA+haydjKL9Q57ryZdoWuU6/DwPuU8iGPj6lUc51cc003WSTW9I+xKj8ObTY0A71rGV6xEyuZntNOplqg/cQrMHQCbAGlYCo499ly5IIDeGb9kkazveVBubHnIclJ5/Dl+IOsydgXtlNeuxwnCBkeHiYIfLq7e0glkqRO9ZN+cR/fn5jk51GAC8iyzJ2yyr3IJJF4NQp4qyXF+j23cO211+A4NkNDQ6iqQldXNwlVIXOkj/Z9+4BCvKypceTo6OPW2OQ3lh5aWI5cMADrHNfU8yie3owADCBQYdwAVyZQQsa7VI51tDGa6SCSZSRJotvy2Hi4j8aKA3oELS7PuwFP5VUAficX0qXBNydkxjyJNj1k7+IMYVsX+VSOEBgdnaJjcIJ7ijY5SQIjgnYL1AgcKR6p7k0FxcEF5chPDeBFOa5rLWgpGDoIgRtzW1kh7zqURQSArZkM5pYy2rwo7kgUsXyqwHb6gCpICkHnBgDUkYMxR4YwXQQr8PCEAKCSyPKzKYV3JkMAdODOpMxvXONCIgLVgO714FswvPAcedUAPt27tmlVT+aB7LbGR0gozUgKdF7AcZUSne8+S6rcDyJeThQEY66PRQxAIJuMNaymv6OJSJaRZZk7GmWCxavqHFc520/zy39Pb6MbB5AobmfY93Fr7UzaOvsmU7wtYiCTusofbOyiYdddkM4Cszhy+EQ8IV4wFZwY/bp79uo58hMDeGb9kkZhdD+YzC56SNO0HLqALonJvf+Y6VwXAI7jMjw8zPj4GFEUkYo8brOHaBwdBjceIKrEOSfJorwMkcR0xuT1bdfTe8MNmGYSgNHRPPv2vcXRoycJw4hlOvxJuwA19sbYApySQcJKQiRxVkT8LJuEG5ajJXRkWWb58uXkcrn6GJryw7Q8/32wqzM68io58mMDOLVnWYOnZR9QO7ofRdGacdVYANsKAGE6xcSONXyQa2Q0nyeKIqQowghsHD0FQDL0uXH4DJ6u817rInwklgxPkcwX6b9uEdWkTiKRIJNp5PDhYxw9eoowjJFaJcn8rqzTKUmgRNAmgVyF2lLG0sHSwIuDVj5r8sryLnp3bKW5ubYigoD0u4doffMDlHI1FuTNDii12Qj9qWB06C90v/SxOfKKAM7hOEXNUa1FVTMCBSjqMKGRVxwqCRtX1xjMLcNXdLom+8k4JabSrfQ1LOL9EYtzQ2PIssTSpT2kUgmOHj2N73t0dLTR3Z3j3LlxxsbydVzOmwzcKCncbZqMXdPNmY5G0mHAHdODmM4gJML4rrzGuTGd73khB0VIV1c7N+/YzGoKKO/vQ6pWSDtJcn4C2nxo9GJvtmrjSkWI8ONz5CUBPLuzt8nobXlA7e54BE2dw3GhotV1G1G8X8URlKo+k8HckSckqS6Ag7LCf8sbBCvWsmvXNlRV5c033+Xttw9h286V5rJuXV05VqxYwooVy+jq6iLrO3P7E8GJCYVvjylMePEQ2/WQ2zIujarglbLBSVvlS7mQvYtkWBbrSiUK5nKkH0wFQ6Nfdwcmv7l438U5Urnwwg+XLGn8w+4b/nVL66onlYbme8jKSXquJ7/pPoaXbsTTk5RDwSFX50M/yRIhUEIbzBb2ta1l2Gwl6VUBGGhdzumeNSzSFXS/yukyvFKS8LQE7e2thGHEyZN9jI6OIy50uctYuWwxODiK7wfkcjlcReHtssRpMnF/fIsxC94py9hRDcBIZbNr0m2b9HkyI0Jw2JL5yZhEf6qbxq4u5GwDU10ribpWYvoOWIWkrDbs1tKtv/uv2rOJBzLG+/91tDBnptULO7dtU8/fanTei63BOFAwmW7soizPqP4gCHBdh6KcYJ/VxuaBgOPtOUbSKdJJg0XpdpqcKoOpVgqSztfyJkP9CUq2D0BbqUK5XEUIweRkkSiKrgiaqir09nbQ0ZHj3LkRhobyTE4WsG0bVQXPcymj8/5kI8vOOrzjOJSjgJW64PcbQtoiHSoyhBKPKDpnRMSPooDDCKanp7Ftm6amOFqX5TRKuYumE0OQsJGSUk5pXfQfjpSSW6H/3ssCqKSjBA3FmJQLSbAgu28//onXqWxaR7R2B+l0iusTQP9Bus95JF2drdVBtvoDoNhQjb1pz+h7eIrBfzobUrIlWtSQPQ0uq3cuh5XLQFXZvHktzzwzQRAElwWwqSlDT087pplg9erlrFixmJUrV9LR0Q5BQG74JPoHb9I5aaCFCrdJCqeliPvTPm1JAA9aPHBUmEiw1Jf5fRM+ykkkdq6GrnZwbOQjb5B6732ykyqEMparMFxyOF2VKPpy8sJ+zePA8d/e8bzc3HB7/YKlMhZ4WEptiWk6mA1QnABqHGckIAPIEcg69KyL7x2scZIt8+dnZHZmHLr1kFCSyXes4DW/gSNHThEEIRearqv09HTEzQyO4nkxwN3dbSxb1k0qFY/FMAwWj5wgN3oKRUSUE1nOakt4+twY5bKNrqvcsWkNv9kZzvQnkqEMI66Dc546GlrBKoHvxsBEIEoKFgGWqzBtaUyVCi9+5d3X9szu5zwPdIpgJiRIiDj0GQHtjoIXCoYjCYEHxQmUUKY9SGB0ilgOyDr0rmNk+XaqZrwU6LmBM6+9xPc+HMUOIvqcFL/TEqIsv5aTDe20Aw0NGzh7dphz58YIgrC2VDtZsqQTXdcAWLKkk/7+EQYGRhgaGqc0Os5vLc9R7e5hAjjZvBQrytBSKnJ08RICRWFLRyt9fUPs3LmVlSuX0wekrt1OZ9+bcbBp8OiMdJgWDAc+bs0hiAQIgQBcSYCAEEEl4TAVzQ/I8zxw4N4dz5sNjbcjEe9lVQEVCYTM2QkTYfjkGiLMQgY5kkARsMhgfO+9lHId9XZGR0fp7+8niiK8qk3m8If803QpnjIJBhI5/m9LL9lszK1R1UY9PkCwZilyIs5Ap9O1nUilEt/jeLQdOsZe83w7EgeT7QQFhU1TZeRIMGka/M9cmqMjE9i2i66r3HnnLWzZsr7et2x+lLYXfgTVGc1ccDymVR+YCWbVskzRUpkWIaWEw3Sx8OIfv3z48h5YNwE4QKhQsFWyiXgJSa5GuqECiXKNIzXo98j9zdOwbRWlLRsgkaSjowPTTGG9+jLrT4yTtgS4aWix+X454ieVAp4o0N7ewu5shjuGJjG8AOftD3luaTutt9xEe3srABMTecZe2sddZ8ZIeAKsNE7K4Tuu4EUrjwrskhV2JmSeKNlMlWJgrs1q7Pr1X6O3tzsek2OTeecgubeOgR2CkoZUlROViEFH5pqeGDwRge9J5Ms6XiAR6vMp5soA1iwUULR0CrZKMVMhUzXjD0wv/mfrMJ0gr5eonngO5aOXEKu3ETW00PTeyzRVCpSSOmk5BU0htHjc78kwpvGjPIyNTfLU2CR9ksL9CZmnbI/DR/tI9Q9z264tSMDPXn2HatXiQ0nh7mSSF22bd6YBJHRd5b6cxH05C/SIr04o/GAK1iddFhkhvP6/Ca1bkcuTSEf3Y/kueSOJGRjkJYvRSkjJUpHlGeACv+ZDH0NZXRHA8yaASsLFMjyWuRokiDky6YHs0WRBFErYeEiHXq0LzJQk05aLwLDi+zWDgtmJ1NHNTjfizJlhcqUJHmx1UTMhXykpPDai0iRPc/3hpwGYknVOZBpRVizmQK4RMVWi+fQQy5cvZefOrbQnNTjzLpzZT0+ry0MtgCuRr0iUKwWU1344M5BIUNWrTEdWDFSgEskCW3exq588t/KxAaz/viTi/JpLzJGJeJo0IdERKJydNIiyLpoiaLRSpH0DQh/aI1ixmYFrtpF3fLShQVp9n02bNtGtgfrR/pjcO9tZs7QbpVpCnuijuWzx5SiJhMoxO+A4kMs1kss10tDQgKoquEaSvpU3oy/bQu9Hb0HfOxAF5NDJSQHjwqdaCw6zOS4MJcqETKdtZARxMuwzBrBu5znSlWJZIIhljKshT2j0dHlx874MYwZRyaCYTRAulshmM2Sz19ebqgYBeasd42wHR1uzlLt0omwbU9k2escLrD8zQmPZYdOpIVafHeODxe2cWJRDluU5IjwMJKbHEjR92ARqCdKx7iuVQWma2UCICMq2wnRFo6q7CPXj74IutKsHsN4bsFyFfMkga/qEcoQSyZAIIFuscWQS2QLz7bdwT+7D2rSeaM0OUBQ48R7J9/aTGhckXYNt9hTbotMMtPbwhtHBaC5LMWPRODwNYzoJC1YPnKHLOYOVvRESy8C2kD94g+SBQ5jTKngaVVniXCVkwAJNhSVNcznOceWPxXGfPYA1E0DR0hjLTWG6CRZT84ykF/+zFAqBj62ImCOP7gfNAKuEB/htMsmEAckIZOi1+tBrSdgOux8aQsi4YMv4josbRCj7n4Mjr4Pvge9iy2A3gajK2GGIG8iATgR4zkxwWEhbMADPWyQJKgmboKqjBrMEuRrS7ijYPowC4ILvovsq3VESmoOaIFehdwOvyzlOl+NdwdKOa9kZ5WHgIKQCskmNbEEw6QeUrHLth6lznCfFrnVeAAvdp8PXFnqowEUBXKBzptkcaRALbkAPZeQpEynp05EW6NOZ+P6igC6Z0S/+OpXmHO1AshSDk81m6APSizbS8cz3wK2AgBZJxbQDRjQX6YLgULBUiqHAMS30BRrTxVqZB2Dir38Ih/bDj5+C4gKcANaAdB0VO1Ax9XhZyq6CvrgKpoDpmiA/J2j7yx8S7VyJtWkT2WwNXNvCfO892vadAE+KBbBZ5Vg5YNCRWNYd0+l5jpuuqFieQqRePkHxcc1IZejaczfplTfAy7fO+eziS3jjdti4nei5HyNefAG4crrpyiZTtDTyHlQzFo2uEV8+z5G2DkWNUWMa9/g5lL5XEatuBAmko/txfZfRjI5ZTlDAYdIKmHTiZSnEBRy3AMEBQDYTZLfcSNuu7WTb2ikW5+dUL8uB/q17kXfcRu6lN5h87gVgYQ73KwkbL+Gw2NJnODLpgfBp9QSToYSNi3T41ZkvReAqLtWkg+dJiFAhkgWW7mLbF8kMfxpLpJDWbya3diuSYSAlEpe89YpBREomSd13B6m7bkHb9yyDL/4EbO9T91Eg5nLkeUEeSXT4Gv0VDbIuQg8uKoBLQjCdrsTtXIUAvqgZJtKGrbB2MxiJOueJ6NIufVkADUPDc3zQFEjodO75Ip1f2Ev04jPI+16ASvnTd/p8sHEkwlBBqUVQydVgQkN0Tc3cGkHFVpgo6Xia/6kE8GxTkyZtG3cgrdsGejwZUSTwfB9kUPRLT9AVPbAwXeG7Tz3Lntu2smbtctA0gt33wI7bUN94Cfnn/wCOuyADqdoKBVvHTHiESoQSxidlswVwrO0WxqSEQW7Hdhq2bEbRY04Ow4gTH57mtX0Huevum2hvbwEgikIqF3GY+QnVioOZNeOjvhqxjI5N8uR3n6WjI8ee3Vu4ZsUiZCOBf+tepG23Ir32KsozrxGWPr1HCgElT2WsqYDp6iQciSBgwQIDgEiYGOs3k1i3AS2VRFFUoiii76NBDh46wam+s/VDLkmSCH2fqfFxqqXqvLYu6YFWqYBVsfDckFQqSbVqMzqa58nvPosiw5133cSN29YikkmMvffQc/sdVP/hFcbf+js869MDGQtyF9VZOI/DMAnWbSRcvRG55nEAJ08NcODACaamZ87SU6kkqWSShKaDEJfUIfN1YDqOOJIkQxSRMjX+5aO/zf63PuDZZ/ehKArDIxP8j7/+AdWyxR137ah9USf1xTvYsvdWRn7+U+RXnl8YjlwAk00TaeNNsHYrwSxXVmSZI++f4q39H8y5//bd29i0aRWqeuXYfsnpTTZmUZMJQEJVFTZuuo6JfJ5SsYyZqoEsg6LKDJwZ5oPDfbFc1DQ693wR+d89Bvd+CVLpS/3EZ25q0qTzpj2s+PLDsGkn6DphGHH8+BmGB8fRVQ2kONYmjJlAsX79daiqghAC17axq/OXbv03LteBZEMDkgBV1bBxIALLsvizP3+YAweOkUnHNS9T0yX+7u9foKMjx8OP/Eb8ZV2D2/YSbt2FtO9niBdfhtJnsJu/iEmmSXbDZtJbNyIbM0s1jCKefPJpJiam+ZW7b47HmDDYsX0dy69ZxN8++cyse0MqhQK+55NMxll46SIOecUoLCsysgKpRIKEmcSxbJJJg9tv3x7rpBBEreZvdDSP6/rIkoSmx02LRJJg968gtu0m/eI+ii+9AHw2ZcvCSBCu20zDDVuRE2b9ehhFBGFAJAQTE/FmQCDww4AVK3pRFQXXiyfXcV0c30WXYm8FkFWFTEMD2kUE9eV1oKYR1hKWsiTT2JAlSKfQ1Bo4gBv4OP7cPWckRB3I06eH6F3cgWwmSd97O6k7d5Hc/yKjLz8N1YWRPyJhEqzdRLBmI2g6sqohhGBsfJLG5uycshFZjtNmkqwQhCGqUqsuC0OmC3GVRK0gDEmW0Q2DdFMTSTOF58/fQFzeA+WYaKOQeidURSGp6yiGQhRE+OHcE6vnn3uT7TetI5NJEQnBD3/0EoVCkfvvv511665FTSRjQb5rL7z2Arz0DFSvLtgoySRtG28iuH5DfOBfs7P9Q7z9znGMpM5dd22f852mxoZ4aDX2jyKBE3m4vl/PbisSaIqKnM0Q1cYdRSGlqfkVb/OCyEdHjlEay4M741V+4FNxHErFEsEswGRVxjA0NGWmmdffOMzjj32PYqFSvzY6nOfdtz/AMDTkGmmf50j++OvwK79eryL9OCabJi0338Kqf/YI7Zt3IWnxcpMlCUPT6ftosC5J7KrNsWOnL9lWJKJ5hU2Grtc9EyGoloqcPn6Cgf7+ed+/qAd6jkN+dBRFUTAbG0DTAIFl2ViOje15pI2ZMhFVmduM5/v1pZ9IGEjyDMD5iSLffepZbtu9lbXrl8dbp9vvgV13kHjhJZSfvEh4CR0pjATGpm2kN2xBTswEh2PHT7N//xHu+0e30tnROuu3pvn+D17GSBisWrXsom1eznzXxbPsyxY/zQPQ+8nzRHtvR25pIgxDypNTsb+rOqquEngBfhDguj6GMT/L+2//6Pf4h5+9iabFM2gmTdpacyRnEfDo2CTfeepZci80cvedN7F63TIwdPR77qLnjj2Uf/YS02/9AKeWPlLMFN7qTfhrNqAmksiKihCCvtODvL3/A86cHax7kRCCWkzDr3GzrqmcOjXAoUMfXhE0VVXwbBurNLdqLKgWKR7cd2UAg9ffwf7wDOqG1ai7tqO0tkAUgefwhw9+iZf3HZrJzEbMI4FUY5Jf/bXd/PVf/ZjVq5cRBD6SLKFoGq7ro+sq2UyaUrlCPl/gf33nGVI/NLj7zpvYvHU16CqZvXewae8d2Af2MXFmEHPbLobyeQgCwjCiv/8c7717fN7OQdNVHN8jrO0bVFVhxfJFXLO8l6efnkmNRWFUj7Czbc31S9mwbjmeO3OCF5QLlE4cxD57kvLU5JUBlGUgDAnefZ/g0DHkDdej3LoNvamVpsY0v3rPTsJqBQ+Bkb30OcPUZIkf/eiVedfTWZN/84dfZt/rh3n62XhGh4bHeOJbT/Glwt3cdddN9XuTG3di9s7kIBVZ5vjxfl5//dAcMG7euZH1G65FvyBr0tHewq23bKFU28OmM0nGRqdwPXemnE4IfNdDOA43b19b/64olimdeJfK4CnEZUrv5gWR3maLBtOLBXoQ4B48wNm//c+MPPc9vGKcWhJhiFsqMT0ygl+16zoQwHV9ohCS5mVydJrM9u3rZl2oPanpeLjuxcW2oenoqlYvOo+EoGrZFEol1q6bAU+VFRR57rAURWbb9rXcd99uHNeJl3sEvuNiF0t4llVfrqJcwf/5m7jffxr7o5OXBQ8u4oGaKjDTHo1mQMFSmQokojCkdOwdSsfeoWHtjbRu2oPS3EwYhhTzkzSndNavWcoHJwaAOGr/7u/dx3vvneD5597Am6UT447OlfT/4p//E/L5adRaOVsUzciMuRCDmTTYeuNqJEnipz99Lf5MAkVW0BQFSZLmHP74QYCsyVx//dJ4wKrCdSt66WhJ41lW/b6wXCQ6cJzwZN/MbwoJ09NBSFjGxTXrpXWgHNGY9jADmYqVpJp0iCRB8ch+UvtOo69bU+fITDrBnl3r2brhOjzLRksmkGWZLVtW8fq+A+T7h+ueI4i91LU9LMshmTDQNJ3b7thWQ5iL7tBFFGGVynR1NKEluzh5sh9JktB1jaSuo6vzhxIKQRDVZFdtqf7G/btJp2YUxHmOc86corlo1ickrQcobpIwlLD1S2fgr7iVU4CGqknaSTDSXOMjP6hzpLp+FeoXtqPkWshmkrilEl61ip5KoScTCMCybErludIkIqJULFKtKLjerNm9ALwoCrGqVaYnJvCDAD0ZyxdN1clms6hK/LzdJa0GXOA4RFFUBy8oFygdP4h9LuY4CakOXMoIURSBU1K4dGHbxwTwvEmzglY2GVC1dUQQA1k+/h7+5uto2X4HekNznSPdSoXlizs4deLMJdsNwxDLcfC9AE2S4uODWTY1Pk4kRH1HoKgqCU0noamoNQEviJeqWlvCALIk0d6SxS6W5sgRUa4QHDhCceg4jjITbWUEHVkXWf5kmdurqkxoSXu01DiybMfZ3Nkc2bxlN3pjDqKIW3asZf2aZQxPTCOEuKS3REJQKpUJXZdscxNKzdMiIeLkhGFg6BqaptXbiMIIy3GxXZdEQkdRFBCCnq4cK1d0Yyb0meBQKhMcPDrDcYkISZGQQ5mw9qTSJwUPPk1pR40jG82AIReKQqpzZPnYu3T37sTYeRNKawuN2RSN2RTV/CRGKlXLM86Ypij1LV4YBJSmpmnqjsuFk0kTM5PBDYO69BBCYHs+hVIRUa9aEziWhWNZtLVk6m0H5QLWscPoHwzHr04h5jgzUjDLBo7uYSlXWqiXtk9fGyNHNEka3lQj5aRD2bSJwhDvvfcRB06grl+F9oUdyLl4aTulElK1SijJqJpC4IdoqoKmqwgzie/MfWIp09hY/78kSQgBju8RhD5CxBIl9Bxsd+6WazbHSX5Ic5SZw3ElR8USn77kYx6AY0WdxSkZWf1k1QhyJNNQNSmbdvw3QI0jg4NHYdNKtN031zlSJuSrD/8mL/78AHJNs+hGglSuBS6ivTRFRauloELiI4fVK5ew6YYVSGFYP7MQ5Qrlo+9QHjyJqEV+WZLIGAHpRHhVy/RyNg/Akq1xbsokZYQ0pa4+X9fdZGFbesyRIdiHDzJ45tU5HNmYTXH/vTejKAp+1UYxDCRJQjPNee0pskwYhnEi1HHpaW2gq2VGjM/mOMe0EerMslSArLkwdTIX2jwAIyFsgKqrYLkm+if0xPOmyKLOkSVLrT/Qcp4jMys307rxNpTWlroglxQFI5VCu8gWUQhwqhaWVSWalVILygXEgeOEff0zHAeYno4SKpST9lX13w9lLixIEJGwLrxvXpZ/tx49Z1dENZ1KrpUVJRXWHtYTkqBsxvzUK83F3Q8ULDe+VkrFHe6RFGQkkASGHmJKElVXJVBDIhERjA+T/PlJxPQ0clsOyUyCEASui2/bJDLxYZRlWUznJ8iPjeE6dj3rEpQLFA6/SeHga+hDZSQhkCTIGAF6qCJ7OpEscDUfBYlWee5QHV/BD2V8NcRXQ2SgTY6vFSydoq0iahzphs7ER6Nn//z4qPtHJwpzHza8JIt+p7e3KZns+IOu7p5HNFVtiaSI4VwspLdGSTRlxjMtR2OiFMuOwdY4Y3GjpKPOat51NEZLcdTLN5RRhERnvrk2jQrqDavQ9tyM3DQTNHQjwdETx/D9mf1xWC1TPPoO9sCpOsflKhkyWljnuOmKhuUreGpAqVYfeL0y16unqxqWp2AZLpbhIiPRZZs4/gzQvh9MDQ+PfG3An/rWtwcu/rjrJaPwbw0MTMPAn/54svh4kGt4sLOr62GgFWBwKkFGFzSlXJRPuMSVmkcjQYPp1TkyOHCEyQ/3I9+4rs6RnuvUwTvPceWzx7CMuZG6LeOifcrzdwF18Hw/mBgZHHpsqDj4xDemLv/A9RVlzBfzH5bJ82dPjjc/MenmHujp7ngUaDnPkaYRol6FjpKZy5FFO+7KDEdupGnLbkSxTHDoKGHfmZjjDIGEhBLGr1GB+YmHqzXfD6aGh4b+yxkq33bXx30AAALoSURBVPrLMwv0yP+F9vCSJY03G61f6enqeUjVtNYLP7/SEvZVn7GmEhqwVZpJyxPJnPVgWI+TFgCyplEeSnD+mEySADUgDBQCNaBUCxBrFH0OmV9uCfuhTMnWcGovO7MMl5JSmRgZGnncnxZPPNb/yV468YnrEt8qFJy/mxx+9dbI+qtqNSin0ukbFFmu6455QaRmYaBQcVUiOaKadFGA7tnBSBLIjoZSNhGywFNDRBThl9R6cGhO+UjIeL5CqES4WixN2mRlTg7C8RT8SCaUo3oQaRQqBUujaGsENRrx/WDq3PDAnx4ZnPzyf//w7PNvXRAgPo5d9U7kQo7s6ex+eLZH5isGrYngE3OkHMlkLJNKItagCyGAAwHj5Rlv/yQcdyX71Fu5GY5c/kQy1/IAjcajqqa1VFwVz9IxP6UgX0gBfDUcdyVbsOdEfnuqr8RU33982Fvy7eU92ldyeuYhoeqt54ONqlydIP+k5ocyXjg3qvi+PzF4dvDx4XD6E3PclWzBH7R5rL+/QD9/8p1e95uzdaQfLmCd30XMDyVKtjpHx4V+NDUwMPC14Xz4re9eQsd9WltwAM/blTgyEhJhKH9ijryYTVU0vLkCeME47kr2C3sF6JPNy7PJXMsDrUvaH51urbYoQqIr31znSEWNKFV0pi2dUInqxweNF1Soll2VkqXiaX5dxjSXM8hCmstxp/8/eQXohfbvlyxpzPVoX+nq7HpocTF+pl8CTD0EKU5iXBZAW6XkzAUwO5WYGB8a/0w47kr2ub0G+au9vU1bZ3Hk7M8uBuCFHOdpPlNaaWp4eORr1Xx4yb3qZ22f+4u4f5y7LnMhR84GMFVVKdnKhZv8iXNj5x47nh9+4jufMcddyT53AM/beY7s7ul+VDbklvMAVkdmkqufB8ddyX5pADxvf7NkSaOZavmKsjr1kKZprdURE98PJsaGRz8XjruS/dIBeN6+2tvb1N1r/EFlJMXl8nGft/0/piBahh+TFawAAAAASUVORK5CYII=';
+
 const nearbyEntityResult = value => {
     if (!value || typeof value !== 'object' || Array.isArray(value) ||
         Object.keys(value).length !== 3 ||
@@ -270,6 +276,7 @@ class Scratch3McRemoteBlocks {
         this._connectionEpoch = 0;
         this._connectionAttempt = 0;
         this._targetGeneration = 0;
+        this._generationResetReason = 'connection_target_changed';
         this._cancelDial = null;
         this._confirmedBuild = null;
         this._lastSuccessfulHello = null;
@@ -337,6 +344,7 @@ class Scratch3McRemoteBlocks {
          * @private
          */
         this._connectionStatus = ConnectionStatus.DISCONNECTED;
+        this._connecting = false;
 
         /**
          * b2 uses a single stream. The field is part of the observation model
@@ -482,6 +490,13 @@ class Scratch3McRemoteBlocks {
         this._eventPollPromise = null;
         this._eventStatus = initialEventStatus();
         this._eventPollErrorNoticeShown = false;
+
+        if (this.runtime && typeof this.runtime.on === 'function') {
+            this.runtime.on(Runtime.MCREMOTE_CONNECTION_TARGET_CHANGED, () => {
+                this._emitObservation();
+            });
+        }
+        this._emitObservation();
     }
 
     /**
@@ -499,10 +514,13 @@ class Scratch3McRemoteBlocks {
                 default: 'mc-remote',
                 description: 'Label for the McRemote extension category'
             }),
+            menuIconURI,
+            blockIconURI,
             blocks: [
                 {
                     opcode: 'connect',
                     blockType: BlockType.COMMAND,
+                    hideFromPalette: true,
                     text: formatMessage({
                         id: 'mcremote.connect',
                         default: 'connect',
@@ -556,7 +574,6 @@ class Scratch3McRemoteBlocks {
                         description: 'Run when Scratch finishes pairing with Minecraft'
                     })
                 },
-                '---',
                 {
                     opcode: 'setDimension',
                     blockType: BlockType.COMMAND,
@@ -1874,6 +1891,11 @@ class Scratch3McRemoteBlocks {
     _observationSnapshot () {
         return {
             status: this._connectionStatus,
+            connecting: this._connecting,
+            hasSessionToken: Boolean(
+                this._runtimeConfig().connectionEnabled &&
+                this._readSessionToken(this._resolveConnectionTarget().sandboxRoute)
+            ),
             streamId: this._streamId,
             sourceKind: 'scratch',
             displayAlias: this._displayAlias,
@@ -1908,6 +1930,7 @@ class Scratch3McRemoteBlocks {
      */
     _setConnectionStatus (status, error) {
         this._connectionStatus = status;
+        if (status !== ConnectionStatus.DISCONNECTED) this._connecting = false;
         if (error) {
             this._lastError = this._errorInfo(error);
         } else if (
@@ -2085,8 +2108,10 @@ class Scratch3McRemoteBlocks {
         if (!options.reconnect) {
             const target = this._resolveConnectionTarget(sandbox);
             if (this._connectionTarget && target.sandboxRoute !== this._connectionTarget.sandboxRoute) {
+                this._generationResetReason = 'connection_target_changed';
                 this._targetGeneration++;
                 this._connectionAttempt++;
+                this._connecting = false;
                 this._hasConnected = false;
                 this._openPromise = null;
                 this._reconnectPromise = null;
@@ -2130,6 +2155,7 @@ class Scratch3McRemoteBlocks {
         this._connectionAttempt++;
         const mode = this._buildMode;
         const traceDelay = this._traceDelaySeconds;
+        this._connecting = true;
         this._resetObservationForConnection();
         if (options.reconnect) {
             this._buildMode = mode;
@@ -2141,6 +2167,10 @@ class Scratch3McRemoteBlocks {
             if (this._openPromise === opening) {
                 this._openPromise = null;
                 this._cancelDial = null;
+                if (this._connecting) {
+                    this._connecting = false;
+                    this._emitObservation();
+                }
             }
         };
         opening.then(clear, clear);
@@ -2270,8 +2300,15 @@ class Scratch3McRemoteBlocks {
      */
     _assertTargetGeneration (generation) {
         if (generation !== this._targetGeneration) {
-            throw Object.assign(new McRemoteNotSentError('McRemote connection target changed', this._connectionEpoch),
-                {localReason: 'connection_target_changed'});
+            const reason = this._generationResetReason || 'connection_target_changed';
+            let message = 'McRemote connection target changed';
+            if (reason === 'connection_cancelled') {
+                message = 'McRemote connection cancelled';
+            } else if (reason === 'session_token_forgotten') {
+                message = 'McRemote session token forgotten';
+            }
+            throw Object.assign(new McRemoteNotSentError(message, this._connectionEpoch),
+                {localReason: reason});
         }
     }
 
@@ -2546,6 +2583,11 @@ class Scratch3McRemoteBlocks {
             try {
                 await this._dial(() => {}, expiresAt);
             } catch (error) {
+                if (error && (error.localReason === 'connection_cancelled' ||
+                    error.localReason === 'connection_target_changed')) {
+                    throw error;
+                }
+                this._assertTargetGeneration(generation);
                 if (error.reason === 'bridge_transport_incompatible') throw error;
                 const remaining = expiresAt - this._connectionClock.now();
                 if (remaining > 0) await this._delay(Math.min(this._pairPollIntervalMs, remaining));
@@ -2556,6 +2598,11 @@ class Scratch3McRemoteBlocks {
         try {
             result = await this._request('auth.pairPoll', {pairing_id: pairingId});
         } catch (error) {
+            if (error && (error.localReason === 'connection_cancelled' ||
+                error.localReason === 'connection_target_changed')) {
+                throw error;
+            }
+            this._assertTargetGeneration(generation);
             if (!(error instanceof McRemoteCompletionUnknownError) && !(error instanceof McRemoteNotSentError)) {
                 throw error;
             }
@@ -2637,14 +2684,15 @@ class Scratch3McRemoteBlocks {
     }
 
     /**
+     * @param {string} [sandboxRoute] - target route owning the token.
      * @returns {string} saved session token, or empty string.
      * @private
      */
-    _readSessionToken () {
+    _readSessionToken (sandboxRoute = this._currentConnectionTarget().sandboxRoute) {
         const storage = this._storage();
-        if (!storage) return '';
+        if (!storage || !sandboxRoute) return '';
         try {
-            return storage.getItem(this._sessionTokenStorageKey()) || '';
+            return storage.getItem(this._sessionTokenStorageKey(sandboxRoute)) || '';
         } catch {
             return '';
         }
@@ -2662,27 +2710,29 @@ class Scratch3McRemoteBlocks {
         } catch {
             // localStorage can be unavailable in private browsing or tests.
         }
+        this._emitObservation();
     }
 
     /**
+     * @param {string} [sandboxRoute] - target route owning the token.
      * @private
      */
-    _clearSessionToken () {
+    _clearSessionToken (sandboxRoute = this._currentConnectionTarget().sandboxRoute) {
         const storage = this._storage();
-        if (!storage) return;
+        if (!storage || !sandboxRoute) return;
         try {
-            storage.removeItem(this._sessionTokenStorageKey());
+            storage.removeItem(this._sessionTokenStorageKey(sandboxRoute));
         } catch {
             // localStorage can be unavailable in private browsing or tests.
         }
     }
 
     /**
+     * @param {string} [sandboxRoute] - target route owning the token.
      * @returns {string} route-scoped session token storage key.
      * @private
      */
-    _sessionTokenStorageKey () {
-        const sandboxRoute = this._currentConnectionTarget().sandboxRoute;
+    _sessionTokenStorageKey (sandboxRoute = this._currentConnectionTarget().sandboxRoute) {
         const prefix = this._runtimeConfig().targetRouting === 'id' ?
             'mcremote.sessionToken.v2:' : SESSION_TOKEN_STORAGE_KEY_PREFIX;
         return `${prefix}${encodeURIComponent(sandboxRoute)}`;
@@ -3237,6 +3287,85 @@ class Scratch3McRemoteBlocks {
 
     connect () {
         return this._open();
+    }
+
+    cancelConnect () {
+        if (!this._connecting && !this._pairingInProgress &&
+            this._connectionStatus !== ConnectionStatus.PAIRING &&
+            !this._openPromise && !this._reconnectPromise) {
+            return;
+        }
+        this._generationResetReason = 'connection_cancelled';
+        this._targetGeneration++;
+        this._connectionAttempt++;
+        this._connecting = false;
+        this._openPromise = null;
+        this._reconnectPromise = null;
+        this._pairingInProgress = false;
+        this._pairCode = '';
+        this._pairCommand = '';
+        this._connectionClock.clearTimeout(this._responseTimer);
+        this._responseTimer = null;
+        const socket = this._socket;
+        this._socket = null;
+        const error = Object.assign(
+            new McRemoteNotSentError('McRemote connection cancelled', this._connectionEpoch),
+            {localReason: 'connection_cancelled'}
+        );
+        const cancelDial = this._cancelDial;
+        this._cancelDial = null;
+        if (cancelDial) cancelDial(error);
+        this._rejectPending(error);
+        this._rejectOutboundQueue(error);
+        if (socket) socket.close();
+        this._lastError = null;
+        this._transportDiagnostic = null;
+        this._setConnectionStatus(ConnectionStatus.DISCONNECTED);
+    }
+
+    /**
+     * Discard the locally stored session token for the selected target and
+     * close any active connection on that target without reconnecting.
+     */
+    forgetSessionToken () {
+        if (!this._runtimeConfig().connectionEnabled) return;
+        const selectedTarget = this._resolveConnectionTarget();
+        const selectedRoute = selectedTarget && selectedTarget.sandboxRoute;
+        if (!selectedRoute) return;
+        this._clearSessionToken(selectedRoute);
+        if (this._connectionTarget && this._connectionTarget.sandboxRoute !== selectedRoute) {
+            this._emitObservation();
+            return;
+        }
+        this._generationResetReason = 'session_token_forgotten';
+        this._targetGeneration++;
+        this._connectionAttempt++;
+        this._connecting = false;
+        this._hasConnected = false;
+        this._openPromise = null;
+        this._reconnectPromise = null;
+        this._lastSuccessfulHello = null;
+        this._confirmedBuild = null;
+        this._connectionTarget = null;
+        this._pairingInProgress = false;
+        this._pairCode = '';
+        this._pairCommand = '';
+        this._disconnectedCommandNoticeShown = false;
+        this._connectionClock.clearTimeout(this._responseTimer);
+        this._responseTimer = null;
+        const socket = this._socket;
+        this._socket = null;
+        const error = Object.assign(
+            new McRemoteNotSentError('McRemote session token forgotten', this._connectionEpoch),
+            {localReason: 'session_token_forgotten'}
+        );
+        const cancelDial = this._cancelDial;
+        this._cancelDial = null;
+        if (cancelDial) cancelDial(error);
+        this._rejectPending(error);
+        this._rejectOutboundQueue(error);
+        if (socket) socket.close();
+        this._resetObservationForConnection();
     }
 
     connectTo (args) {

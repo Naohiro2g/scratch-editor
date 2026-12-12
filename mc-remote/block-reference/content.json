@@ -72,7 +72,6 @@
     "Z2": "終点のz座標"
   },
   "blocks": {
-    "connect": {"category":"connection","title":"接続先につなぐ","description":"エディターで選んだ接続先につなぎます。初めての接続では、接続先でペアリングを行います。","methods":["hello","auth.pairBegin","auth.pairPoll"],"related":[],"targets":["unity"]},
     "setDimension": {"category":"build","title":"建築する次元を選ぶ","description":"ブロックの設置や取得などに使う次元を選びます。","methods":["build.setDimension"],"related":["setBuildOrigin","setBlock"],"targets":["unity"],"notes":[".NET箱庭ではオーバーワールドだけを使えます。"]},
     "setBuildOrigin": {"category":"build","title":"建築原点を決める","description":"建築の座標の基準を決めます。このブロックでは原点のy座標は0です。","methods":["build.setOrigin"],"related":["setDimension","setBlock"],"targets":["unity"]},
     "setBuildMode": {"category":"build","title":"建築モードを選ぶ","description":"DEBUGで確認し、TRACEで設置の過程を見せ、FASTで高速に設置します。TRACEの待ち時間は0〜2秒です。","methods":["connection.flush"],"related":["setBlock","flushBuildCommands"],"targets":["unity"]},

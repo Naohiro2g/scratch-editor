@@ -369,7 +369,7 @@ test('catalog list rejects unavailable catalogs, invalid inputs and obsolete con
     t.equal(socket.sent.length, 1);
 });
 
-test('hello advertises protocol 24.0.0 and Scratch 2400.0.0', t => {
+test('hello advertises protocol 24.0.0 and Scratch 2400.2.0', t => {
     FakeWebSocket.instances = [];
     global.localStorage.clear();
     const blocks = new McRemote({});
@@ -388,7 +388,7 @@ test('hello advertises protocol 24.0.0 and Scratch 2400.0.0', t => {
     t.equal(hello.method, 'hello');
     t.equal(hello.params.protocol, '24.0.0', 'clean protocol semver, no channel suffix');
     t.equal(hello.params.client.name, 'scratch-mcremote');
-    t.equal(hello.params.client.version, '2400.0.0', 'client build label is diagnostic only');
+    t.equal(hello.params.client.version, '2400.2.0', 'client build label is diagnostic only');
     t.equal(hello.params.sandbox, void 0, 'sandbox routing is not part of hello');
     t.end();
 });
@@ -449,7 +449,7 @@ test('connect uses the runtime-configured bridge and default sandbox without ove
         socket.url,
         'wss://bridge.classroom.example/ws?sandbox=minecraft.classroom.example'
     );
-    t.equal(socket.lastSent().params.client.version, '2400.0.0');
+    t.equal(socket.lastSent().params.client.version, '2400.2.0');
     t.end();
 });
 
@@ -696,7 +696,7 @@ test('auth_required starts pair flow, stores token, retries hello and fires the 
             t.equal(pairBegin.method, 'auth.pairBegin');
             t.same(pairBegin.params.token_type, 'session');
             t.equal(pairBegin.params.client.name, 'scratch-mcremote');
-            t.equal(pairBegin.params.client.version, '2400.0.0');
+            t.equal(pairBegin.params.client.version, '2400.2.0');
             t.equal(latestObservation(runtime).status, 'pairing');
             socket.fireMessage({jsonrpc: '2.0',
                 id: 2,
@@ -1097,6 +1097,8 @@ test('build dimension block offers standard refs and accepts reporters', t => {
     global.localStorage.clear();
     const blocks = new McRemote({});
     const info = blocks.getInfo();
+    t.match(info.menuIconURI, /^data:image\/png;base64,.+/);
+    t.match(info.blockIconURI, /^data:image\/png;base64,.+/);
     const setDimension = info.blocks.find(block => block.opcode === 'setDimension');
     t.equal(setDimension.arguments.DIMENSION.defaultValue, 'overworld');
     t.equal(info.menus.dimensions.acceptReporters, true);
@@ -3305,3 +3307,164 @@ test('B8 entity commands remain acknowledged in FAST and report invalid results 
         '⟦mcr-error:entity_not_found⟧');
     t.equal(blocks.entityInfo({ENTITY_INFO: 'raw-uuid', PROPERTY: 'handle'}), '⟦mcr-error:invalid_params⟧');
 });
+
+test('connect block is hidden from palette without leading separator and tracks connecting state', async t => {
+    FakeWebSocket.instances = [];
+    global.localStorage.clear();
+    const runtime = newRuntime();
+    const blocks = new McRemote(runtime);
+    const info = blocks.getInfo();
+    const connectBlock = info.blocks.find(block => block.opcode === 'connect');
+    t.equal(connectBlock.hideFromPalette, true, 'connect block is hidden from the block palette');
+    const firstVisible = info.blocks.find(block => block === '---' || !block.hideFromPalette);
+    t.equal(firstVisible.opcode, 'setDimension', 'no leading separator precedes the first visible block');
+
+    const result = blocks.connect();
+    t.equal(latestObservation(runtime).status, 'disconnected');
+    t.equal(latestObservation(runtime).connecting, true, 'connecting is true while dialing');
+
+    const socket = FakeWebSocket.instances[0];
+    socket.fireOpen();
+    socket.fireMessage({jsonrpc: '2.0',
+        id: 1,
+        result: {
+            protocol: McRemote.PROTOCOL_VERSION,
+            mc_version: '1.21.11',
+            catalogHash: null,
+            world_constants: {y_sea: 63}
+        }});
+    await result;
+    t.equal(latestObservation(runtime).status, 'connected');
+    t.equal(latestObservation(runtime).connecting, false, 'connecting resets to false once connected');
+    t.end();
+});
+
+test('hello ignores unknown top-level fields such as dimension_constants on 24.1.0 servers', async t => {
+    FakeWebSocket.instances = [];
+    global.localStorage.clear();
+    const runtime = newRuntime();
+    const blocks = new McRemote(runtime);
+    const result = blocks.connect();
+    const socket = FakeWebSocket.instances[0];
+    socket.fireOpen();
+    socket.fireMessage({jsonrpc: '2.0',
+        id: 1,
+        result: {
+            protocol: '24.1.0',
+            mc_version: '1.21.11',
+            supported_mc_versions: ['1.21.11'],
+            catalogHash: null,
+            world_constants: {y_sea: 62},
+            dimension_constants: {
+                'minecraft:overworld': {
+                    y_min: -64,
+                    y_max: 319,
+                    min_y: -64,
+                    height: 384,
+                    logical_height: 384,
+                    coordinate_scale: 1,
+                    ultrawarm: false,
+                    natural: true,
+                    y_sea: 62,
+                    y_ground: 63
+                }
+            },
+            future_top_level: {nested: true}
+        }});
+    await result;
+    const observation = latestObservation(runtime);
+    t.equal(observation.status, 'connected');
+    t.equal(observation.hello.protocol, '24.1.0');
+    t.same(observation.hello.world_constants, {y_sea: 62});
+    t.equal(observation.hello.dimension_constants, void 0);
+    t.equal(observation.hello.future_top_level, void 0);
+    t.end();
+});
+
+test('forgetSessionToken tracks hasSessionToken, clears only the selected target, and requires fresh pairing',
+    async t => {
+        FakeWebSocket.instances = [];
+        global.localStorage.clear();
+        const runtime = new Runtime();
+        runtime.setMcRemoteRuntimeConfig({
+            targetRouting: 'id',
+            defaultSandbox: 'minecraft',
+            bridgeUrl: 'ws://127.0.0.1:8602',
+            connectionEnabled: true,
+            releaseIdentity: '2400.2.0'
+        });
+        const blocks = new McRemote(runtime);
+        let latest;
+        runtime.on(Runtime.MCREMOTE_OBSERVATION_UPDATE, snapshot => {
+            latest = snapshot;
+        });
+
+        global.localStorage.setItem('mcremote.sessionToken.v2:minecraft', 'prev-player-token');
+        global.localStorage.setItem('mcremote.sessionToken.v2:unity', 'other-target-token');
+
+        // Simulates a classroom PC still holding the previous player's token: hello fails with permission_denied
+        // and MUST NOT automatically discard the token.
+        const rejectedConnect = blocks.connect();
+        const firstSocket = FakeWebSocket.instances[0];
+        firstSocket.fireOpen();
+        t.equal(firstSocket.lastSent().params.auth.token, 'prev-player-token');
+        firstSocket.fireMessage({
+            jsonrpc: '2.0',
+            id: 1,
+            error: {code: -32003, message: 'permission denied', data: {reason: 'permission_denied'}}
+        });
+        await t.rejects(rejectedConnect, {reason: 'permission_denied'});
+        t.equal(global.localStorage.getItem('mcremote.sessionToken.v2:minecraft'), 'prev-player-token');
+        t.equal(latest.hasSessionToken, true, 'observation reports a saved token without exposing its value');
+        t.equal(JSON.stringify(latest).includes('prev-player-token'), false);
+
+        // Selecting another target and forgetting clears only that target and keeps its unrelated state scoped.
+        runtime.setMcRemoteConnectionTarget({sandboxRoute: 'unity', label: '.NET箱庭'});
+        t.equal(latest.hasSessionToken, true);
+        blocks.forgetSessionToken();
+        t.equal(global.localStorage.getItem('mcremote.sessionToken.v2:unity'), null);
+        t.equal(global.localStorage.getItem('mcremote.sessionToken.v2:minecraft'), 'prev-player-token');
+        t.equal(latest.hasSessionToken, false);
+
+        // Switching back to minecraft and forgetting drops any active connection on minecraft and clears its token.
+        runtime.setMcRemoteConnectionTarget({sandboxRoute: 'minecraft', label: 'Minecraft'});
+        t.equal(latest.hasSessionToken, true);
+        const connectedAttempt = blocks.connect();
+        const secondSocket = FakeWebSocket.instances[1];
+        secondSocket.fireOpen();
+        secondSocket.fireMessage({
+            jsonrpc: '2.0',
+            id: 1,
+            result: {
+                protocol: McRemote.PROTOCOL_VERSION,
+                mc_version: '26.3',
+                catalogHash: null,
+                world_constants: {y_sea: 63}
+            }
+        });
+        await connectedAttempt;
+        t.equal(latest.status, 'connected');
+
+        blocks.forgetSessionToken();
+        t.equal(global.localStorage.getItem('mcremote.sessionToken.v2:minecraft'), null);
+        t.equal(latest.status, 'disconnected');
+        t.equal(latest.connecting, false);
+        t.equal(latest.hasSessionToken, false);
+        t.equal(latest.lastError, null);
+        t.equal(FakeWebSocket.instances.length, 2, 'forget closes without reconnecting');
+
+        // Next connect on the forgotten target enters pairing rather than sending an old token.
+        blocks.connect();
+        const thirdSocket = FakeWebSocket.instances[2];
+        thirdSocket.fireOpen();
+        t.equal(thirdSocket.lastSent().params.auth, void 0);
+        thirdSocket.fireMessage({
+            jsonrpc: '2.0',
+            id: 1,
+            error: {code: -32000, message: 'auth required', data: {reason: 'auth_required'}}
+        });
+        await nextTurn();
+        t.equal(thirdSocket.lastSent().method, 'auth.pairBegin');
+        t.equal(latest.status, 'pairing');
+        t.end();
+    });

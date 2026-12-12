@@ -12,6 +12,8 @@ test('updateMcRemoteObservation stores a full observer snapshot', () => {
     let defaultState;
     const snapshot = {
         status: 'connected',
+        connecting: false,
+        hasSessionToken: true,
         streamId: 'default',
         sourceKind: 'scratch',
         displayAlias: 'MOSS-ORBIT-27',

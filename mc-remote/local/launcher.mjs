@@ -191,7 +191,7 @@ export const createLocalServer = async ({root, webPort, bridgePort, wireScopePor
         if (['/setup.mjs', '/editor-tab.mjs', '/connection-targets.mjs'].includes(pathname)) {
             return serveFile(request, response, dirname(fileURLToPath(import.meta.url)), pathname.slice(1));
         }
-        if (['/guide-images/extension-card.png', '/guide-images/connect-block.png'].includes(pathname)) {
+        if (['/guide-images/extension-card.png', '/guide-images/wirescope-mini.png'].includes(pathname)) {
             return serveFile(request, response, dirname(fileURLToPath(import.meta.url)), pathname.slice(1));
         }
         if (pathname === '/editor/mc-remote-runtime-config.json') {

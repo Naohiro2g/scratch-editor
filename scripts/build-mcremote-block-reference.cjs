@@ -16,6 +16,7 @@ const protocolCategories = {
     connection: 'connection',
     build: 'build',
     block: 'block',
+    catalog: 'catalog',
     sign: 'sign',
     player: 'player',
     entity: 'entity',
@@ -54,6 +55,9 @@ const renderBlock = (block, apiUrl) => {
     const methods = block.methods && block.methods.length ? `<div class="protocol"><span>通信API</span> ${
         block.methods.map(method => {
             const category = method.startsWith('auth.') ? 'auth' : protocolCategories[block.category];
+            if (!category) {
+                throw new Error(`Unknown protocol category for ${block.opcode}: ${block.category}`);
+            }
             return `<a href="${apiUrl}#${category}"><code>${escapeHtml(method)}</code></a>`;
         }).join(' ')}</div>` : '';
     return `<article id="${escapeHtml(block.opcode)}" class="block-card" data-search="${escapeHtml(search)}" ` +
@@ -324,7 +328,15 @@ const main = async function () {
     console.log(`Generated ${data.blocks.length} blocks and ${exampleCount} examples: ${output}`);
 };
 
-main().catch(error => {
-    console.error(error);
-    process.exitCode = 1;
-});
+if (require.main === module) {
+    main().catch(error => {
+        console.error(error);
+        process.exitCode = 1;
+    });
+}
+
+module.exports = {
+    protocolCategories,
+    renderBlock,
+    renderPage
+};

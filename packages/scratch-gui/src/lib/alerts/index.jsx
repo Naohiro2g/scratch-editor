@@ -227,7 +227,7 @@ const alerts = [
         clearList: mcRemoteConnectionAlerts,
         content: (
             <FormattedMessage
-                defaultMessage="Run the mc-remote connect block first."
+                defaultMessage="Click Connect in WireScope mini first."
                 description="Guidance after a command runs without a connection"
                 id="gui.alerts.mcremoteNotConnected"
             />
@@ -257,7 +257,7 @@ const alerts = [
         clearList: mcRemoteConnectionAlerts,
         content: (
             <FormattedMessage
-                defaultMessage="Run the connect block and pair again."
+                defaultMessage="Click Connect in WireScope mini and pair again."
                 description="Guidance when reconnecting requires a new pairing"
                 id="gui.alerts.mcremotePairAgain"
             />
@@ -347,7 +347,7 @@ const alerts = [
         clearList: mcRemoteEventAlerts,
         content: (
             <FormattedMessage
-                defaultMessage="Scratch stopped receiving events. Run the connect block to resume reception."
+                defaultMessage="Scratch stopped receiving events. Reconnect in WireScope mini to resume reception."
                 description="Warning after Scratch stops receiving McRemote events"
                 id="gui.alerts.mcremoteEventsStopped"
             />

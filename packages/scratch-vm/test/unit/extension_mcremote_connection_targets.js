@@ -180,3 +180,103 @@ test('switching targets settles a connect still waiting for WebSocket open', asy
     t.equal(blocks._connectionTarget.sandboxRoute, 'unity');
     t.end();
 });
+
+test('cancelConnect aborts a dialing attempt and returns observation to disconnected', async t => {
+    const previous = global.WebSocket;
+    let closed = false;
+    global.WebSocket = class {
+        static get OPEN () {
+            return 1;
+        }
+        constructor () {
+            this.readyState = 0;
+            this._listeners = {};
+        }
+        addEventListener (event, fn) {
+            this._listeners[event] = fn;
+        }
+        close () {
+            closed = true;
+            this.readyState = 3;
+            if (this._listeners.close) this._listeners.close({code: 1000, reason: ''});
+        }
+    };
+    t.teardown(() => {
+        global.WebSocket = previous;
+    });
+    const snapshots = [];
+    const runtime = new Runtime();
+    runtime.on(Runtime.MCREMOTE_OBSERVATION_UPDATE, snapshot => snapshots.push(snapshot));
+    const blocks = new McRemote(runtime);
+    const connecting = blocks.connect();
+    const cancelled = t.rejects(connecting, {localReason: 'connection_cancelled'});
+    t.equal(snapshots[snapshots.length - 1].connecting, true);
+
+    await blocks.cancelConnect();
+    await cancelled;
+    t.equal(closed, true);
+    const latest = snapshots[snapshots.length - 1];
+    t.equal(latest.status, 'disconnected');
+    t.equal(latest.connecting, false);
+    t.equal(latest.lastError, null);
+    t.end();
+});
+
+test('cancelConnect stops active pairPoll polling without touching an established connection', async t => {
+    const snapshots = [];
+    const runtime = new Runtime();
+    runtime.on(Runtime.MCREMOTE_OBSERVATION_UPDATE, snapshot => snapshots.push(snapshot));
+    const blocks = new McRemote(runtime);
+    let closed = false;
+    const socket = {readyState: 1,
+        close: () => {
+            closed = true;
+        }};
+    blocks._socket = socket;
+    blocks._connecting = true;
+    blocks._connectionStatus = 'pairing';
+    blocks._pairingInProgress = true;
+    blocks._pairCode = '123-456';
+    blocks._pairCommand = '/mcremote pair 123-456';
+    let pollRequests = 0;
+    let resolvePendingPoll;
+    blocks._request = method => {
+        if (method === 'auth.pairPoll') {
+            pollRequests++;
+            return new Promise(resolve => {
+                resolvePendingPoll = resolve;
+            });
+        }
+        return Promise.resolve();
+    };
+
+    const polling = blocks._pollPair('pair-1', Date.now() + 60000);
+    const rejected = t.rejects(polling, {localReason: 'connection_cancelled'});
+    t.equal(pollRequests, 1);
+
+    await blocks.cancelConnect();
+    resolvePendingPoll({status: 'pending'});
+    await rejected;
+    t.equal(closed, true);
+    t.equal(pollRequests, 1, 'no further auth.pairPoll is sent after cancellation');
+    const latest = snapshots[snapshots.length - 1];
+    t.equal(latest.status, 'disconnected');
+    t.equal(latest.connecting, false);
+    t.equal(latest.pairCode, '');
+    t.equal(latest.pairCommand, '');
+    t.equal(latest.lastError, null);
+
+    // Calling cancelConnect on an established connection must leave it intact.
+    let connectedClosed = false;
+    blocks._socket = {readyState: 1,
+        close: () => {
+            connectedClosed = true;
+        }};
+    blocks._connectionStatus = 'connected';
+    blocks._connecting = false;
+    blocks._pairingInProgress = false;
+    await blocks.cancelConnect();
+    t.equal(connectedClosed, false);
+    t.equal(blocks._connectionStatus, 'connected');
+    t.end();
+});

@@ -56,6 +56,12 @@ import {
 } from '../lib/assets-prop-types.js';
 
 class GUI extends React.Component {
+    constructor (props) {
+        super(props);
+        this.handleMcRemoteConnect = this.handleMcRemoteConnect.bind(this);
+        this.handleMcRemoteCancelConnect = this.handleMcRemoteCancelConnect.bind(this);
+        this.handleMcRemoteForgetSessionToken = this.handleMcRemoteForgetSessionToken.bind(this);
+    }
     componentDidMount () {
         this.props.onStorageInit(this.props.storage.scratchStorage);
         this.props.onVmInit(this.props.vm);
@@ -105,6 +111,21 @@ class GUI extends React.Component {
 
         scheduleIdle(() => prewarmPaperSandbox());
     }
+    handleMcRemoteConnect () {
+        if (this.props.vm && typeof this.props.vm.connectMcRemote === 'function') {
+            this.props.vm.connectMcRemote().catch(() => {});
+        }
+    }
+    handleMcRemoteCancelConnect () {
+        if (this.props.vm && typeof this.props.vm.cancelMcRemoteConnect === 'function') {
+            this.props.vm.cancelMcRemoteConnect().catch(() => {});
+        }
+    }
+    handleMcRemoteForgetSessionToken () {
+        if (this.props.vm && typeof this.props.vm.forgetMcRemoteSessionToken === 'function') {
+            this.props.vm.forgetMcRemoteSessionToken().catch(() => {});
+        }
+    }
     render () {
         if (this.props.isError) {
             throw new Error(
@@ -135,6 +156,9 @@ class GUI extends React.Component {
         return (
             <GUIComponent
                 loading={fetchingProject || isLoading || loadingStateVisible}
+                onMcRemoteCancelConnect={this.handleMcRemoteCancelConnect}
+                onMcRemoteConnect={this.handleMcRemoteConnect}
+                onMcRemoteForgetSessionToken={this.handleMcRemoteForgetSessionToken}
                 {...componentProps}
             >
                 {children}
@@ -170,6 +194,8 @@ GUI.propTypes = {
     }),
     mcremoteObservation: PropTypes.shape({
         status: PropTypes.string,
+        connecting: PropTypes.bool,
+        hasSessionToken: PropTypes.bool,
         streamId: PropTypes.string,
         connectionTarget: PropTypes.shape({
             sandboxRoute: PropTypes.string,

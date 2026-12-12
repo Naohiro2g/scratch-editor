@@ -988,3 +988,50 @@ test('passes server identity and structured diagnostics without unrelated privat
     expect(data.requested).toEqual(40000);
     expect(JSON.stringify(snapshot)).not.toContain('hidden');
 });
+
+test('accepts 24.1.0 hello with unknown top-level fields and strips them from the WireScope snapshot', () => {
+    const observation = connectedObservation();
+    observation.hello.protocol = '24.1.0';
+    observation.hello.dimension_constants = {
+        'minecraft:overworld': {
+            y_min: -64,
+            y_max: 319,
+            y_sea: 62,
+            y_ground: 63
+        }
+    };
+    observation.hello.future_top_level = {ignored: true};
+    observation.frameLog = [{
+        sequence: 1,
+        timestamp: 1000,
+        streamId: 'default',
+        direction: 'receive',
+        id: 1,
+        method: 'hello',
+        payload: {
+            result: {
+                protocol: '24.1.0',
+                mc_version: '26.3',
+                supported_mc_versions: ['26.3'],
+                catalogHash: null,
+                dimension: 'minecraft:overworld',
+                origin: [200, 0, 200],
+                world_constants: {y_sea: 62},
+                dimension_constants: {
+                    'minecraft:overworld': {y_min: -64, y_max: 319, y_sea: 62, y_ground: 63}
+                },
+                future_top_level: 'ignored'
+            }
+        }
+    }];
+
+    const snapshot = toWireScopeSnapshot(observation, 'target-01', 2000);
+    expect(snapshot).not.toBeNull();
+    expect(snapshot.streams[0].hello.protocol).toBe('24.1.0');
+    expect(snapshot.streams[0].hello.world_constants).toEqual({y_sea: 62});
+    expect(snapshot.streams[0].hello.dimension_constants).toBeUndefined();
+    expect(snapshot.streams[0].hello.future_top_level).toBeUndefined();
+    const frameResult = snapshot.streams[0].frames[0].payload.result;
+    expect(frameResult.dimension_constants).toBeUndefined();
+    expect(frameResult.future_top_level).toBeUndefined();
+});
