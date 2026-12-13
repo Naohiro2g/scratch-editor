@@ -173,8 +173,10 @@ def bundled_packages(gui):
                 values = evidence.setdefault(name, [])
                 if len(values) < 3 and reference not in values:
                     values.append(reference)
-    if 'scratch-blocks' in evidence:
-        evidence['blockly'] = ['Blockly is embedded in scratch-blocks/dist/main.mjs']
+    for blocks_pkg in ('@scratch/scratch-blocks', 'scratch-blocks'):
+        if blocks_pkg in evidence and 'blockly' not in evidence:
+            evidence['blockly'] = [f'Blockly is embedded in {blocks_pkg}/dist/main.mjs']
+            break
     if (gui / 'chunks/mediapipe/face_detection').is_dir():
         evidence['@mediapipe/face_detection'] = ['CopyWebpackPlugin: chunks/mediapipe/face_detection']
     return evidence

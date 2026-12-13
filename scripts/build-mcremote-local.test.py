@@ -93,6 +93,18 @@ class LocalBuildTest(unittest.TestCase):
             self.assertEqual(inventory[0]['license_status'], 'not-distributed')
             self.assertEqual(inventory[0]['files'], [])
 
+    def test_scoped_scratch_blocks_marks_embedded_blockly_as_runtime(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            gui = root / 'packages/scratch-gui/build'
+            gui.mkdir(parents=True)
+            (gui / 'gui.js.map').write_text(json.dumps({
+                'sources': ['webpack://GUI/javascript/node_modules/@scratch/scratch-blocks/dist/main.mjs']
+            }))
+            evidence = build.bundled_packages(gui)
+            self.assertIn('@scratch/scratch-blocks', evidence)
+            self.assertEqual(evidence['blockly'], ['Blockly is embedded in @scratch/scratch-blocks/dist/main.mjs'])
+
     def test_license_files_use_short_archive_paths_and_keep_package_location(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

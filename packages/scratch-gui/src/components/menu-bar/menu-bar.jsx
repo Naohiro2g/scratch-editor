@@ -17,6 +17,7 @@ import ShareButton from './share-button.jsx';
 import {ComingSoonTooltip} from '../coming-soon/coming-soon.jsx';
 import Divider from '../divider/divider.jsx';
 import SaveStatus from './save-status.jsx';
+import SB3Downloader from '../../containers/sb3-downloader.jsx';
 import ProjectWatcher from '../../containers/project-watcher.jsx';
 import ProjectTitleInput from './project-title-input.jsx';
 import AuthorInfo from './author-info.jsx';
@@ -61,6 +62,7 @@ import styles from './menu-bar.css';
 
 import helpIcon from '../../lib/assets/icon--tutorials.svg';
 import mystuffIcon from './icon--mystuff.png';
+import dashboardIcon from './icon--dashboard.svg';
 import profileIcon from './icon--profile.png';
 import remixIcon from './icon--remix.svg';
 import dropdownCaret from './dropdown-caret.svg';
@@ -98,6 +100,11 @@ const ariaMessages = defineMessages({
         id: 'gui.menuBar.myStuff',
         defaultMessage: 'My Stuff',
         description: 'accessibility text for the my stuff button'
+    },
+    myDashboard: {
+        id: 'gui.menuBar.myDashboard',
+        defaultMessage: 'My Dashboard',
+        description: 'accessibility text for the my dashboard button'
     }
 });
 
@@ -317,6 +324,22 @@ class MenuBar extends React.Component {
 
         const menuOpts = this.props.accountMenuOptions;
 
+        // The dashboard button takes the place of the My Stuff button
+        let myStuffButton = null;
+        if (menuOpts.dashboardUrl) {
+            myStuffButton = {
+                href: menuOpts.dashboardUrl,
+                ariaLabel: ariaMessages.myDashboard,
+                icon: dashboardIcon
+            };
+        } else if (menuOpts.myStuffUrl) {
+            myStuffButton = {
+                href: menuOpts.myStuffUrl,
+                ariaLabel: ariaMessages.myStuff,
+                icon: mystuffIcon
+            };
+        }
+
         return (
             <Box
                 className={classNames(
@@ -497,8 +520,21 @@ class MenuBar extends React.Component {
                 logged in, and whether a session is available to log in with */}
                 <div className={styles.accountInfoGroup}>
                     <div className={styles.menuBarItem}>
-                        {this.props.canSave && (
+                        {this.props.canSave ? (
                             <SaveStatus className={classNames(styles.hoverable, styles.menuBarItem)} />
+                        ) : this.props.showSaveToComputer && (
+                            <SB3Downloader>{(className, downloadProjectCallback) => (
+                                <button
+                                    className={classNames(className, styles.hoverable, styles.menuBarItem)}
+                                    onClick={this.getSaveToComputerHandler(downloadProjectCallback)}
+                                >
+                                    <FormattedMessage
+                                        defaultMessage="Save to your computer"
+                                        description="Menu bar item for downloading a project to your computer" // eslint-disable-line @stylistic/max-len
+                                        id="gui.menuBar.downloadToComputer"
+                                    />
+                                </button>
+                            )}</SB3Downloader>
                         )}
                     </div>
 
@@ -507,10 +543,10 @@ class MenuBar extends React.Component {
                             this.props.username ? (
                                 // ************ user is logged in ************
                                 <React.Fragment>
-                                    {menuOpts.myStuffUrl ? (
+                                    {myStuffButton ? (
                                         <a
-                                            href={menuOpts.myStuffUrl}
-                                            aria-label={this.props.intl.formatMessage(ariaMessages.myStuff)}
+                                            href={myStuffButton.href}
+                                            aria-label={this.props.intl.formatMessage(myStuffButton.ariaLabel)}
                                         >
                                             <div
                                                 className={classNames(
@@ -521,7 +557,7 @@ class MenuBar extends React.Component {
                                             >
                                                 <img
                                                     className={styles.mystuffIcon}
-                                                    src={mystuffIcon}
+                                                    src={myStuffButton.icon}
                                                 />
                                             </div>
                                         </a>
@@ -716,6 +752,7 @@ MenuBar.propTypes = {
     renderLogin: PropTypes.func,
     shouldSaveBeforeTransition: PropTypes.func,
     showComingSoon: PropTypes.bool,
+    showSaveToComputer: PropTypes.bool,
     username: PropTypes.string,
     avatarBadge: PropTypes.number,
     userOwnsProject: PropTypes.bool,

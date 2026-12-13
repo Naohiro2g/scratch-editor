@@ -48,6 +48,7 @@ import DebugModal from '../debug-modal/debug-modal.jsx';
 import {setPlatform} from '../../reducers/platform.js';
 import {setTheme} from '../../reducers/settings.js';
 import {PLATFORM} from '../../lib/platform.js';
+import {selectAnalyticsEventHandler} from '../../lib/analytics';
 import {MenuRefProvider} from '../../contexts/menu-ref-context.jsx';
 import {ModalFocusProvider} from '../../contexts/modal-focus-context.jsx';
 
@@ -182,6 +183,7 @@ const GUIComponent = props => {
         onActivateCostumesTab,
         onActivateSoundsTab,
         onActivateTab,
+        onAnalyticsEvent,
         onClickLogo,
         onExtensionButtonClick,
         onNewSpriteClick,
@@ -202,6 +204,7 @@ const GUIComponent = props => {
         onUpdateProjectThumbnail,
         showComingSoon,
         showNewFeatureCallouts,
+        showSaveToComputer,
         soundsTabVisible,
         stageSizeMode,
         targetIsStage,
@@ -332,6 +335,7 @@ const GUIComponent = props => {
                     ) : null}
                     {<DebugModal
                         isOpen={debugModalVisible}
+                        onAnalyticsEvent={onAnalyticsEvent}
                         onClose={onCloseDebugModal}
                     />}
                     {backdropLibraryVisible ? (
@@ -368,6 +372,7 @@ const GUIComponent = props => {
                             logo={logo}
                             renderLogin={renderLogin}
                             showComingSoon={showComingSoon}
+                            showSaveToComputer={showSaveToComputer}
                             onClickAbout={onClickAbout}
                             onClickLogo={onClickLogo}
                             onLogOut={onLogOut}
@@ -694,6 +699,7 @@ GUIComponent.propTypes = {
     onActivateCostumesTab: PropTypes.func,
     onActivateSoundsTab: PropTypes.func,
     onActivateTab: PropTypes.func,
+    onAnalyticsEvent: PropTypes.func.isRequired,
     onClickLogo: PropTypes.func,
     onExtensionButtonClick: PropTypes.func,
     onLogOut: PropTypes.func,
@@ -720,6 +726,7 @@ GUIComponent.propTypes = {
     setTheme: PropTypes.func.isRequired,
     showComingSoon: PropTypes.bool,
     showNewFeatureCallouts: PropTypes.bool,
+    showSaveToComputer: PropTypes.bool,
     soundsTabVisible: PropTypes.bool,
     stageSizeMode: PropTypes.oneOf(Object.keys(STAGE_SIZE_MODES)),
     setPlatform: PropTypes.func,
@@ -760,6 +767,7 @@ GUIComponent.defaultProps = {
     loading: false,
     menuBarHidden: false,
     showComingSoon: false,
+    showSaveToComputer: false,
     showNewFeatureCallouts: false,
     stageSizeMode: STAGE_SIZE_MODES.large,
     useExternalPeripheralList: false
@@ -771,7 +779,8 @@ const mapStateToProps = state => ({
     stageSizeMode: state.scratchGui.stageSize.stageSize,
     colorMode: state.scratchGui.settings.colorMode,
     theme: state.scratchGui.settings.theme,
-    backpackConfigured: !!state.scratchGui.config.storage?.backpackStorage
+    backpackConfigured: !!state.scratchGui.config.storage?.backpackStorage,
+    onAnalyticsEvent: selectAnalyticsEventHandler(state)
 });
 
 const mapDispatchToProps = dispatch => ({
