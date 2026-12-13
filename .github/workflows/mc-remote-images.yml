@@ -209,7 +209,7 @@ jobs:
             echo "$name: build=$verdict ($reason)"
           }
           decide scratch \
-            packages/scratch-gui packages/scratch-vm packages/scratch-render \
+            packages/scratch-blocks packages/scratch-gui packages/scratch-vm packages/scratch-render \
             packages/scratch-svg-renderer packages/scratch-storage packages/scratch-paint \
             package-lock.json .nvmrc
 
