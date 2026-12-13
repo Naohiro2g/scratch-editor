@@ -24,7 +24,11 @@ describe('MenuBar Component', () => {
                 locale: 'en-US'
             },
             scratchGui: {
+                alerts: {
+                    alertsList: []
+                },
                 menus: menuInitialState,
+                projectChanged: false,
                 projectState: {
                     loadingState: LoadingState.NOT_LOADED
                 },
@@ -72,6 +76,74 @@ describe('MenuBar Component', () => {
         const {container} = renderWithIntl(getComponent({onClickAbout}));
         const button = container.querySelector('button[aria-label="About menu"]');
         expect(button).toBeTruthy();
+    });
+
+    describe('Save to your computer button', () => {
+        const findSaveToComputerButton = container =>
+            Array.from(container.querySelectorAll('button'))
+                .find(button => button.textContent === 'Save to your computer');
+
+        test('is absent by default', () => {
+            const {container} = renderWithIntl(getComponent());
+            expect(findSaveToComputerButton(container)).toBeFalsy();
+        });
+
+        test('is shown when showSaveToComputer is set and canSave is not', () => {
+            const {container} = renderWithIntl(getComponent({showSaveToComputer: true}));
+            expect(findSaveToComputerButton(container)).toBeTruthy();
+        });
+
+        test('defers to the online save status when canSave is set', () => {
+            const {container} = renderWithIntl(getComponent({canSave: true, showSaveToComputer: true}));
+            expect(findSaveToComputerButton(container)).toBeFalsy();
+        });
+
+        test('clicking it saves the project and reports telemetry', () => {
+            const onProjectTelemetryEvent = jest.fn();
+            const {component, store} = getComponentWithStore({
+                showSaveToComputer: true,
+                onProjectTelemetryEvent
+            });
+            const saveProjectSb3 = jest.spyOn(store.getState().scratchGui.vm, 'saveProjectSb3')
+                .mockReturnValue(new Promise(() => {}));
+            const {container} = renderWithIntl(component);
+
+            fireEvent.click(findSaveToComputerButton(container));
+            expect(saveProjectSb3).toHaveBeenCalledTimes(1);
+            expect(onProjectTelemetryEvent).toHaveBeenCalledWith('projectDidSave', expect.anything());
+            saveProjectSb3.mockRestore();
+        });
+    });
+
+    describe('My Stuff / My Dashboard button', () => {
+        const getLoggedInComponent = accountMenuOptions => getComponent({
+            username: 'someone',
+            accountMenuOptions: {
+                canHaveSession: true,
+                ...accountMenuOptions
+            }
+        });
+
+        test('shows the My Stuff button when only myStuffUrl is set', () => {
+            const {container} = renderWithIntl(getLoggedInComponent({myStuffUrl: '/mystuff'}));
+            expect(container.querySelector('a[aria-label="My Stuff"]').getAttribute('href')).toBe('/mystuff');
+            expect(container.querySelector('a[aria-label="My Dashboard"]')).toBeFalsy();
+        });
+
+        test('shows the My Dashboard button instead of My Stuff when dashboardUrl is set', () => {
+            const {container} = renderWithIntl(getLoggedInComponent({
+                myStuffUrl: '/mystuff',
+                dashboardUrl: '/dashboard'
+            }));
+            expect(container.querySelector('a[aria-label="My Dashboard"]').getAttribute('href')).toBe('/dashboard');
+            expect(container.querySelector('a[aria-label="My Stuff"]')).toBeFalsy();
+        });
+
+        test('shows neither button when no URL is set', () => {
+            const {container} = renderWithIntl(getLoggedInComponent({}));
+            expect(container.querySelector('a[aria-label="My Stuff"]')).toBeFalsy();
+            expect(container.querySelector('a[aria-label="My Dashboard"]')).toBeFalsy();
+        });
     });
 
     describe('triggering About button handler', () => {

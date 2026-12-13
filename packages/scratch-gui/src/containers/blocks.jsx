@@ -11,7 +11,7 @@ import configurePaletteVisibility from '../lib/configure-palette-visibility';
 import configurePaletteNavigation from '../lib/configure-palette-navigation';
 import VM from '@scratch/scratch-vm';
 
-import analytics from '../lib/analytics';
+import {selectAnalyticsEventHandler} from '../lib/analytics';
 import log from '../lib/log.js';
 import Prompt from './prompt.jsx';
 import BlocksComponent from '../components/blocks/blocks.jsx';
@@ -548,7 +548,7 @@ class Blocks extends React.Component {
         }
     }
     handleExtensionAdded (categoryInfo) {
-        analytics.event({
+        this.props.onAnalyticsEvent({
             category: 'extensions',
             action: 'added',
             label: categoryInfo.id
@@ -767,6 +767,7 @@ class Blocks extends React.Component {
             isVisible,
             mcRemoteCatalog,
             onActivateColorPicker,
+            onAnalyticsEvent,
             onOpenConnectionModal,
             onOpenSoundRecorder,
             updateToolboxState,
@@ -849,6 +850,7 @@ Blocks.propTypes = {
     mcRemoteCatalog: PropTypes.object,
     onActivateColorPicker: PropTypes.func,
     onActivateCustomProcedures: PropTypes.func,
+    onAnalyticsEvent: PropTypes.func.isRequired,
     onOpenConnectionModal: PropTypes.func,
     onOpenSoundRecorder: PropTypes.func,
     onRequestCloseCustomProcedures: PropTypes.func,
@@ -918,6 +920,7 @@ const mapStateToProps = state => ({
     locale: state.locales.locale,
     messages: state.locales.messages,
     mcRemoteCatalog: state.scratchGui.mcremoteCatalog,
+    onAnalyticsEvent: selectAnalyticsEventHandler(state),
     toolboxXML: state.scratchGui.toolbox.toolboxXML,
     customProceduresVisible: state.scratchGui.customProcedures.active,
     workspaceMetrics: state.scratchGui.workspaceMetrics,
