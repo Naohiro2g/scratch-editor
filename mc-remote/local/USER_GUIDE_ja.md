@@ -9,18 +9,18 @@ ZIPを展開して起動し、接続先を設定します。ScratchのWireScope 
 ### Windows
 
 1. **展開する前に**ZIPを右クリックして「プロパティ」を開き、「全般」タブの「許可する」にチェックして「適用」を押します。
-2. ZIPを展開し、内側の`mc-remote-scratch-LAN`フォルダーをホームフォルダーの`mc-remote`へコピーします。
+2. ZIPを展開し、内側の`mc-remote-scratch-LAN`フォルダーをホームフォルダーの`mc-remote/tools`へコピーします（`mc-remote`と`tools`が無ければ作ります）。
 3. 版番号のフォルダーで`はじめに.html`を開き、`start-mc-remote.cmd`をダブルクリックします。Git Bashを使う場合は同じフォルダーで`./start-mc-remote.cmd`を実行します。
 
 ### macOS
 
-1. ZIPを展開し、`mc-remote-scratch-LAN`フォルダーをホームフォルダーの`mc-remote`へコピーします。
+1. ZIPを展開し、`mc-remote-scratch-LAN`フォルダーをホームフォルダーの`mc-remote/tools`へコピーします（`mc-remote`と`tools`が無ければ作ります）。
 2. 版番号のフォルダーで`はじめに.html`を開き、`start-mc-remote.command`をダブルクリックします。
 3. 開発元を確認できないという警告が出たら警告の窓を閉じ、「システム設定」→「プライバシーとセキュリティ」で「このまま開く」を押します。確認の窓でもう一度「このまま開く」を押し、管理者のパスワードを入力します。[Appleの案内](https://support.apple.com/ja-jp/102445)も参照してください。
 
 ### Linux
 
-1. ZIPを展開し、`mc-remote-scratch-LAN`フォルダーをホームフォルダーの`mc-remote`へコピーします。
+1. ZIPを展開し、`mc-remote-scratch-LAN`フォルダーをホームフォルダーの`mc-remote/tools`へコピーします（`mc-remote`と`tools`が無ければ作ります）。
 2. 版番号のフォルダーで`はじめに.html`を開きます。Ubuntuのファイルマネージャーでは`start-mc-remote.sh`を右クリックして「プログラムとして実行」を選びます。端末からは`./start-mc-remote.sh`でも起動できます。権限不足のエラーが出た場合は、`chmod u+x start-mc-remote.sh data/runtime/bin/node`を実行してから再度起動してください。
 
 ## 最初の接続
@@ -35,7 +35,7 @@ Minecraftサーバーの準備は[McRemoteのクイックスタート](https://g
 
 ## 展開後の置き場所と更新
 
-WindowsでZIPをそのまま展開すると、ZIPと同じ名前のフォルダーができ、その中に`mc-remote-scratch-LAN`があります。初回は**内側の`mc-remote-scratch-LAN`**をコピーします。次の版では、その中の**新しい版番号のフォルダー**だけを、既存の`mc-remote-scratch-LAN`へコピーします。
+WindowsでZIPをそのまま展開すると、ZIPと同じ名前のフォルダーができ、その中に`mc-remote-scratch-LAN`があります。初回は**内側の`mc-remote-scratch-LAN`**をホームフォルダーの`mc-remote/tools`へコピーします（`mc-remote`と`tools`が無ければ作ります）。次の版では、その中の**新しい版番号のフォルダー**だけを、既存の`mc-remote/tools/mc-remote-scratch-LAN`へコピーします。
 
 ```text
 ダウンロードフォルダー/
@@ -45,10 +45,13 @@ WindowsでZIPをそのまま展開すると、ZIPと同じ名前のフォルダ�
 
 ホームフォルダー/
 └─ mc-remote/
-   └─ mc-remote-scratch-LAN/
-      ├─ <旧版>/
-      └─ <新版>/
+   └─ tools/
+      └─ mc-remote-scratch-LAN/
+         ├─ <旧版>/
+         └─ <新版>/
 ```
+
+前の版を`HOME/mc-remote/mc-remote-scratch-LAN/`（`tools`の無い位置）に置いている場合でもそのまま動きます。今後増える箱庭ツールと自分の作品（`mc-remote/projects`）を分けて整理しやすいよう、旧版の起動画面を終了してから`mc-remote-scratch-LAN`ごと`mc-remote/tools/`へ移す形をおすすめします。
 
 更新するときは旧版の起動画面を終了してから新版を起動します。動作を確かめるまでは旧版を残してください。現在、接続先の`settings.json`は版番号のフォルダーごとに保存され、新版へ自動では引き継がれません。新版では設定画面で接続先を指定します。Scratchの作品は、同じブラウザで同じ`127.0.0.1:8601`を使う限り、そのブラウザに残ります。単一接続先方式の旧版から更新した場合は、接続先ごとにもう一度ペアリングしてください。旧settings.jsonをコピーした場合は元のhost・portを一件として読み込み、設定を保存するまでは元のファイルを書き換えません。
 

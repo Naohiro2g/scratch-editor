@@ -30,7 +30,7 @@ Node.jsの版と公式archiveのSHA-256は[`local-runtime-lock.json`](../local-r
 
 OS別ZIPは`mc-remote-scratch-LAN-<version>-<os>-<arch>.zip`です。内部は`mc-remote-scratch-LAN/<version>/`で、その直下には`start-mc-remote.*`、`README_ja.md`、`はじめに.html`、`NOTICE_ja.md`を置きます。`はじめに.html`はREADMEと同じ原稿から生成します。実行に必要なファイルは`data/`へまとめ、設定保存後の`settings.json`は起動ファイルの隣にできます。ソースの所在と再構築方法はREADMEに含め、独立したSOURCE文書は置きません。Scratch、Bridge、WireScope、Node.js実行ファイル、identity、ライセンス本文と対応sourceは`data/`にあります。Node.jsのnpmなど、この構成に不要な実行物は同梱しません。Scratchのbuild入力のライセンスも収集します。
 
-OS標準の展開でZIP名の外側フォルダーが増えても、初回は内側の`mc-remote-scratch-LAN`を`HOME/mc-remote/`へコピーします。次版は新しい`<version>`フォルダーだけを同じ場所へ追加し、旧版は残します。版ごとの`settings.json`の自動引き継ぎは未実装です。
+OS標準の展開でZIP名の外側フォルダーが増えても、初回は内側の`mc-remote-scratch-LAN`を`HOME/mc-remote/tools/`へコピーします（`2026-12-14-01`）。次版は新しい`<version>`フォルダーだけを同じ場所へ追加し、旧版は残します。版ごとの`settings.json`の自動引き継ぎは未実装です。
 
 Windowsでは、ZIPを展開する前にファイルのプロパティの「許可する」にチェックしてから展開します。その後は`start-mc-remote.cmd`をダブルクリックします。ターミナルで起動する場合は、同じフォルダーをGit Bashで開いて`./start-mc-remote.cmd`を実行します。Smart App Controlをオフにする操作や管理者権限での起動は案内しません。配布物を取得する前にも分かるよう、この一手はRelease本文にも記載します（`2026-10-14-01`）。
 
