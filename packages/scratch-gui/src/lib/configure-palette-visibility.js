@@ -1,4 +1,4 @@
-import {Toolbox} from 'blockly/core';
+import {Toolbox} from '@scratch/scratch-blocks';
 
 const DURATION_MS = 180;
 
