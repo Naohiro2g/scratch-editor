@@ -1,4 +1,4 @@
-import {MetricsManager, Scrollbar, Toolbox, utils} from 'blockly/core';
+import {MetricsManager, Scrollbar, Toolbox, utils} from '@scratch/scratch-blocks';
 
 import configurePaletteVisibility from '../../../src/lib/configure-palette-visibility';
 
