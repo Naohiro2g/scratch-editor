@@ -267,11 +267,7 @@ const FileMenu = ({
                             isDataMenuItem
                             onParentKeyDown={handleKeyDownOpenMenu}
                         >
-                            <FormattedMessage
-                                defaultMessage="Save to your computer"
-                                description="Menu bar item for downloading a project to your computer" // eslint-disable-line @stylistic/max-len
-                                id="gui.menuBar.downloadToComputer"
-                            />
+                            <FormattedMessage {...sharedMessages.downloadToComputer} />
                         </MenuItem>
                     )}</SB3Downloader>
                 </MenuSection>

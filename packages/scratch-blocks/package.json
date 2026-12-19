@@ -1,6 +1,6 @@
 {
   "name": "@scratch/scratch-blocks",
-  "version": "16.0.1",
+  "version": "16.1.0",
   "description": "Scratch Blocks is a library for building creative computing interfaces.",
   "homepage": "https://github.com/scratchfoundation/scratch-blocks#readme",
   "repository": {
@@ -41,18 +41,19 @@
     "watch": "webpack --mode development --watch"
   },
   "dependencies": {
-    "@blockly/continuous-toolbox": "7.0.9",
-    "@blockly/field-colour": "6.0.12",
-    "blockly": "12.5.1"
+    "@blockly/continuous-toolbox": "13.5.1",
+    "@blockly/field-bitmap": "13.5.1",
+    "@blockly/field-colour-hsv-sliders": "13.5.1",
+    "blockly": "13.5.1"
   },
   "devDependencies": {
     "@vitest/browser": "4.1.12",
     "@vitest/browser-playwright": "4.1.12",
     "eslint": "9.39.5",
     "eslint-config-scratch": "14.1.97",
-    "playwright": "1.65.2",
+    "playwright": "1.66.0",
     "prettier": "3.9.10",
-    "scratch-l10n": "6.2.21",
+    "scratch-l10n": "6.2.22",
     "source-map-loader": "5.0.0",
     "ts-loader": "9.6.2",
     "typescript": "5.9.3",
