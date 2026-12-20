@@ -3,6 +3,15 @@ const {test, expect} = require('@playwright/test');
 
 const placedBlocks = '.blocklySvg .blocklyWorkspace > .blocklyBlockCanvas > .blocklyDraggable';
 
+// Measure the base block path rather than the outer group, which includes the focus/selection stroke.
+const scriptRect = script => script
+    .locator(':scope > .blocklyPath')
+    .first()
+    .evaluate(el => {
+        const {x, y} = el.getBoundingClientRect();
+        return {x, y};
+    });
+
 const collapse = async page => {
     await page.getByText('Code', {exact: true}).dblclick();
     await expect(page.locator('.blocklyFlyout').first()).toBeHidden();
@@ -34,17 +43,17 @@ test('folded palette keeps categories and extension button, deletes drops, and p
         await page.mouse.up();
         const script = page.locator(placedBlocks);
         await expect(script).toHaveCount(1);
-        const before = await script.boundingBox();
+        const before = await scriptRect(script);
         await collapse(page);
         expect(await toolbox.boundingBox()).toEqual(categoryBox);
         expect(await extension.boundingBox()).toEqual(extensionBox);
-        const after = await script.boundingBox();
+        const after = await scriptRect(script);
         expect(after.x).toBeCloseTo(before.x, 0);
         expect(after.y).toBeCloseTo(before.y, 0);
 
         await page.getByText('Code', {exact: true}).dblclick();
         await expect(page.locator('.blocklyFlyout').first()).toBeVisible();
-        expect((await script.boundingBox()).x).toBeCloseTo(before.x, 0);
+        expect((await scriptRect(script)).x).toBeCloseTo(before.x, 0);
         await collapse(page);
 
         await page.mouse.move(after.x + 20, after.y + 15);
