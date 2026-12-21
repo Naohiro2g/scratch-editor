@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {defaultConnectionTargets, validateConnectionTargets} from './connection-targets.mjs';
 
-test('the two local servers and another host remain separate targets', () => {
+test('the three local servers and another host remain separate targets', () => {
     const value = defaultConnectionTargets();
     assert.deepEqual(value.targets[1], {id: 'unity', label: '.NET箱庭', host: '127.0.0.1', port: 25585});
+    assert.deepEqual(value.targets[2], {id: 'python', label: 'Python箱庭', host: '127.0.0.1', port: 25525});
     value.targets.push({id: 'other', label: '別のPC', host: 'server.example', port: 12345});
     assert.deepEqual(validateConnectionTargets(value), value);
-    assert.deepEqual(value.targets.map(target => target.port), [25575, 25585, 12345]);
+    assert.deepEqual(value.targets.map(target => target.port), [25575, 25585, 25525, 12345]);
 });
 
 test('IDs must be unique, endpoints need not be', () => {

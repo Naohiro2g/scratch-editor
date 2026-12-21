@@ -5,6 +5,7 @@ import {test} from 'node:test';
 import {JSDOM} from 'jsdom';
 import {setupPage} from './setup.mjs';
 import {trackEditor} from './editor-tab.mjs';
+import {generateQrSvg} from './qr-svg.mjs';
 
 const page = await readFile(new URL('./setup.html', import.meta.url), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -29,21 +30,42 @@ const setup = async (t, {opening = false, blocked = false, failSave = false, sav
     window.BroadcastChannel = Channel;
     Object.defineProperty(window, 'crypto', {value: webcrypto});
     const calls = [];
+    let lanOpen = false;
     let releaseSave;
     const save = new Promise(resolve => {
         releaseSave = resolve;
     });
+    const lanPayload = () => ({
+        lan_open: lanOpen,
+        bind_host: lanOpen ? '0.0.0.0' : '127.0.0.1',
+        web_port: 8601,
+        wirescope_port: 8603,
+        local_url: 'http://127.0.0.1:8601/',
+        candidates: [{
+            ip: '192.168.1.25',
+            interface_name: 'wlan0',
+            is_virtual: false,
+            web_url: 'http://192.168.1.25:8601/',
+            wirescope_url: 'http://192.168.1.25:8603/',
+            qr_svg: generateQrSvg('http://192.168.1.25:8601/')
+        }]
+    });
     window.fetch = async (url, options) => {
         calls.push({url, options});
         if (!options) {
-            return {json: async () => url === '/identity.json' ?
-                {version: '2320.0.0b10'} : {schema_version: 1,
-                    default_target_id: 'minecraft',
-                    targets: [
-                        {id: 'minecraft', label: 'Minecraft', host: 'minecraft.local', port: 25575},
-                        {id: 'unity', label: '.NET箱庭', host: '127.0.0.1', port: 25585}
-                    ],
-                    saved}};
+            if (url === '/identity.json') return {json: async () => ({version: '2320.0.0b10'})};
+            if (url === '/lan-status') return {json: async () => lanPayload()};
+            return {json: async () => ({schema_version: 1,
+                default_target_id: 'minecraft',
+                targets: [
+                    {id: 'minecraft', label: 'Minecraft', host: 'minecraft.local', port: 25575},
+                    {id: 'unity', label: '.NET箱庭', host: '127.0.0.1', port: 25585}
+                ],
+                saved})};
+        }
+        if (url === '/lan-mode') {
+            lanOpen = JSON.parse(options.body).lan_open;
+            return {ok: true, json: async () => lanPayload()};
         }
         await save;
         return {ok: !failSave, json: async () => (failSave ? {error: '保存できません。'} : {})};
@@ -169,7 +191,7 @@ test('recognizes an editor opened by the launcher, returns to it, and unlocks se
     assert.equal(fixture.openButton.textContent, '改造版のScratchを開く');
     assert.equal(fixture.window.document.querySelector('[data-field="host"]').readOnly, false);
     assert.equal(status.classList.contains('editor-open'), false);
-    assert.equal(fixture.calls.length, 2);
+    assert.equal(fixture.calls.length, 3);
 });
 
 test('shows a blocked popup without saving or restarting Bridge', async t => {
@@ -177,7 +199,7 @@ test('shows a blocked popup without saving or restarting Bridge', async t => {
     fixture.open();
     await flush();
     assert.match(fixture.window.document.getElementById('error').textContent, /ポップアップ/);
-    assert.equal(fixture.calls.length, 2);
+    assert.equal(fixture.calls.length, 3);
     assert.equal(fixture.openButton.disabled, false);
 });
 
@@ -190,4 +212,54 @@ test('leaves Scratch closed on a save error and allows another attempt', async t
     assert.equal(fixture.window.document.getElementById('error').textContent, '保存できません。');
     assert.equal(fixture.saveButton.disabled, false);
     assert.equal(fixture.openButton.disabled, true);
+});
+
+test('toggles LAN mode ON to display QR SVG, LAN URL, and HTTP limitations, then OFF again', async t => {
+    const {window} = await setup(t, {saved: true});
+    const document = window.document;
+    const toggle = document.getElementById('toggle-lan');
+    const openPanel = document.getElementById('lan-open-panel');
+    const closedPanel = document.getElementById('lan-closed-panel');
+    assert.equal(openPanel.classList.contains('hidden'), true);
+    assert.equal(closedPanel.classList.contains('hidden'), false);
+    assert.equal(toggle.textContent, 'LANに公開する');
+    toggle.click();
+    await flush();
+    assert.equal(openPanel.classList.contains('hidden'), false);
+    assert.equal(closedPanel.classList.contains('hidden'), true);
+    assert.equal(toggle.textContent, 'このPCのみに戻す');
+    assert.equal(document.getElementById('lan-url').textContent, 'http://192.168.1.25:8601/');
+    assert.ok(document.getElementById('lan-qr').querySelector('svg'));
+    const notice = openPanel.textContent;
+    for (const term of ['カメラ', 'マイク', '音声認識', 'navigator.clipboard', 'storage.persist()',
+        'File System Access API', '.sb3']) {
+        assert.ok(notice.includes(term), `notice mentions ${term}`);
+    }
+    toggle.click();
+    await flush();
+    assert.equal(openPanel.classList.contains('hidden'), true);
+    assert.equal(closedPanel.classList.contains('hidden'), false);
+});
+
+test('trackEditor works on non-secure HTTP origins without crypto.randomUUID', t => {
+    const dom = new JSDOM('<h1>Scratch</h1>', {url: 'http://192.168.1.25:8601/editor/'});
+    const {window} = dom;
+    t.after(() => window.close());
+    const messages = [];
+    window.BroadcastChannel = class {
+        postMessage (data) {
+            messages.push(data);
+        }
+    };
+    Object.defineProperty(window, 'crypto', {
+        value: {getRandomValues: bytes => webcrypto.getRandomValues(bytes)}
+    });
+    assert.equal(typeof window.crypto.randomUUID, 'undefined');
+    assert.doesNotThrow(() => trackEditor(window));
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].type, 'opened');
+    assert.match(messages[0].id, /^[0-9a-f]{32}$/);
+    window.dispatchEvent(new window.Event('pagehide'));
+    assert.equal(messages[1].type, 'closed');
+    assert.equal(messages[1].id, messages[0].id);
 });

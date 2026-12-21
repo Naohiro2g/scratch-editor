@@ -171,7 +171,11 @@ same-origin BroadcastChannel to reuse an open editor and lock target changes unt
 `npm run local:build -- --os <os> --arch <arch> --commit <HEAD>` uses Python 3 to package the built GUI,
 the unchanged JavaScript app extracted from the pinned Bridge OCI, the pinned WireScope app and detached
 manifest, the Node runtime and licenses/source. The launcher serves Scratch on loopback port 8601 and
-WireScope on a distinct loopback origin at port 8603, with Bridge on port 8602. Its runtime config supplies
+WireScope on a distinct loopback origin at port 8603, with Bridge on port 8602 by default.
+When the user opts in to LAN open mode from the loopback setup page, ports 8601 and 8603 hot-rebind to
+`0.0.0.0` (while Bridge stays on `127.0.0.1:8602` behind a same-origin `/ws` relay on port 8601), admin
+routes stay loopback-only (non-loopback `/` redirects to `/editor/?extension=mcremote`), and runtime config
+v2 sets `lan_http_mode: true`. Its runtime config supplies
 `wirescope_url`; tests verify the packaged WireScope assets and all three ports closing on exit.
 Runtime downloads in `mc-remote/local-inputs/` and outputs in `candidate/` are ignored. `npm run local:test`
 runs Node boundary tests and Python archive tests. Release workflows collect the explicitly frozen candidate
