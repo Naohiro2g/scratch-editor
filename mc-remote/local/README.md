@@ -42,7 +42,7 @@ WireScopeは同じtooling lockのZIPとdetached manifestを保持し、`data/wir
 
 初回は設定ページを開き、接続先を保存して別タブでScratchを開きます。設定済みならランチャーが設定ページとScratchを順に開きます。ScratchのURLは`http://127.0.0.1:8601/editor/?extension=mcremote`です。設定ページは同じoriginのBroadcastChannelで開いているScratchを把握し、ボタンの連打でタブを追加せず、接続先を再保存してBridgeを再起動することもありません。前面への切り替えはブラウザの制御に従います。
 
-localhostの設定ページは`http://127.0.0.1:8601/`、Bridgeは`ws://127.0.0.1:8602`、独立WireScopeは`http://127.0.0.1:8603/`です。すべて`127.0.0.1`だけにbindします。Scratchのruntime configへ別originの`wirescope_url`を渡し、接続後のminiから開きます。既存の開発配信とは別ポートです。
+localhostの設定ページは`http://127.0.0.1:8601/`、Bridgeは`ws://127.0.0.1:8602`、独立WireScopeは`http://127.0.0.1:8603/`です。既定ではすべて`127.0.0.1`だけにbindします。ホストPCの設定画面から「LANに公開する」をONにした場合のみ、Scratch配信（`8601`）と独立WireScope（`8603`）を`0.0.0.0`へホット切替し、オフラインSVG QRコードと物理LAN IPv4 URLを表示します。Bridge（`8602`）は常に`127.0.0.1`に留め、`8601`の`/ws?sandbox=<id>` Upgradeを内部Bridgeへ中継します（same-origin WS）。設定画面（`/`）と設定変更API（`/target`、`/lan-mode`等）はホストPCのloopbackアクセスのみに限定し、非loopbackからの`/`は`/editor/?extension=mcremote`へ誘導し、管理APIは`403`で拒否します。LAN公開時のruntime config（`schema_version: 2`）は`lan_http_mode: true`を付与し、別ポートの`wirescope_url`を返します。Scratchのruntime configへ別originの`wirescope_url`を渡し、接続後のminiから開きます。既存の開発配信とは別ポートです。
 
 接続先を保存すると、Bridgeの接続先allowlist／既定値／TCPポートと、Scratchのruntime configが揃います。設定は起動ファイルの隣の`settings.json`へhostとportだけ保存します。認証とペアリングは従来どおりMcRemoteが扱い、ブラウザに保存するtokenをランチャーへ移しません。接続先を変更する際はScratchのタブを閉じてから設定します。
 
@@ -62,7 +62,7 @@ v2の形はDECISION `2026-10-07-09`で確定しています。共有fixtureのco
 
 ## 複数接続先（次版の実装案）
 
-初回設定には、同じPCの「Minecraft」（127.0.0.1:25575）と「.NET箱庭」（127.0.0.1:25585）を表示します。
+初回設定には、同じPCの「Minecraft」（127.0.0.1:25575）、「.NET箱庭」（127.0.0.1:25585）、「Python箱庭」（127.0.0.1:25525）を表示します。
 設定画面で接続先の追加・削除、表示名・host・port・既定の変更ができ、Scratchの接続先メニューで選びます。
 接続先が起動していなくても設定は保存できます。一覧の編集時はScratchのタブを閉じます。
 

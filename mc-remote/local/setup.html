@@ -5,25 +5,43 @@
 <title>mc-remote Scratchの設定</title>
 <style>
 body {font: 17px/1.7 system-ui, sans-serif; color: #243439; background: #f3f8f6; margin: 0;}
-main {max-width: 640px; padding: 32px 24px; margin: auto;}
+main {max-width: 680px; padding: 32px 24px; margin: auto;}
 h1 {font-size: 1.6em;}
+h2 {font-size: 1.2em; margin: 0 0 8px;}
 label {display: block; margin: 18px 0 4px;}
 fieldset {border: 1px solid #8ca9a1; padding: 16px; margin: 18px 0; border-radius: 8px;}
 legend {font-weight: 700;}
 label.choice {margin: 6px 0;}
 label.choice input {width: auto; margin-right: 8px;}
-input, button {box-sizing: border-box; font: inherit; padding: 10px; border-radius: 6px;}
+input, button, select {box-sizing: border-box; font: inherit; padding: 10px; border-radius: 6px;}
 input {width: 100%; border: 1px solid #8ca9a1;}
+select {border: 1px solid #8ca9a1; background: #fff;}
 button {background: #007f65; color: white; border: 0; cursor: pointer; margin-top: 24px;}
 .actions {display: flex; flex-wrap: wrap; gap: 12px;}
 .actions button {margin-top: 0;}
 .target-toolbar {display: flex; justify-content: flex-end;}
 .target-toolbar button {margin-top: 0;}
+.lan-card {border: 1px solid #8ca9a1; background: #fff; border-radius: 10px; padding: 18px; margin: 28px 0;}
+.lan-header {display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;}
+.lan-header button {margin-top: 0;}
+.lan-badge {display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .85em; font-weight: 700;}
+.lan-badge.local {background: #e4ece9; color: #243439;}
+.lan-badge.open {background: #dff3ea; color: #005b46;}
+.lan-qr-wrap {display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-top: 14px;}
+.lan-qr {width: 156px; height: 156px; padding: 4px; background: #fff; border: 1px solid #8ca9a1; border-radius: 8px; flex: 0 0 auto;}
+.lan-qr svg {width: 100%; height: 100%; display: block;}
+.lan-url-row {display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0 10px;}
+.lan-url-row button {margin-top: 0;}
+.lan-url {font: 700 1.05em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; color: #005b46;}
+.lan-notice {margin-top: 14px; padding: 12px 14px; background: #fef7e0; border-left: 4px solid #b88200; border-radius: 4px; font-size: .92em;}
+.lan-notice ul {margin: 6px 0 6px 1.2em; padding: 0;}
+.lan-error {color: #a32424;}
 .guide-images {display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; margin: 20px 0;}
 .guide-images img {width: auto; max-width: min(100%, 314px); height: auto; border-radius: 8px;}
 button:disabled {opacity: .6; cursor: default;}
 input:read-only {background: #edf1ef;}
 a {color: #006e58;}
+.hidden {display: none;}
 #error {color: #a32424;}
 #scratch-status.editor-open {background: #fff0ed; color: #912923; border-left: 4px solid #c43d32; border-radius: 4px; padding: 10px 14px; font-weight: 700;}
 #scratch-status.opening-editor {background: #e8f2f7; color: #244f68; border-left: 4px solid #548ca9; border-radius: 4px; padding: 10px 14px;}
@@ -31,7 +49,7 @@ a {color: #006e58;}
 <main>
 <p id="version"></p>
 <h1>LANの中でマイクラリモコンScratchを始める</h1>
-<p>Minecraftサーバーの場合は、そのマイクラ世界にプレイヤーとして参加している必要があります。.NET箱庭サーバーの場合は、マイクラアカウントは必要ありません。</p>
+<p>Minecraftサーバーの場合は、そのマイクラ世界にプレイヤーとして参加している必要があります。.NET箱庭サーバーやPython箱庭の場合は、マイクラアカウントは必要ありません。</p>
 <p>サーバーの準備方法については、ホームページ（<a href="https://mc-remote.com/#quickstart" target="_blank" rel="noopener">mc-remote.com</a>）のクイックスタートへ。</p>
 <form id="target">
 <div class="target-toolbar">
@@ -39,7 +57,7 @@ a {color: #006e58;}
 </div>
 <div id="target-list"></div>
 <p>このPCで動かす場合のホスト名は127.0.0.1です。別のPCの場合は、そのPCのホスト名かIPアドレスを指定します。</p>
-<p>MinecraftのMcRemoteは通常25575、.NET箱庭は通常25585です。ゲームに参加するときのポートとは別です。</p>
+<p>MinecraftのMcRemoteは通常25575、.NET箱庭は通常25585、Python箱庭は通常25525です。ゲームに参加するときのポートとは別です。</p>
 <div class="actions">
 <button id="save-target" type="submit" disabled>設定を保存する</button>
 <button id="open-scratch" type="button" disabled>改造版のScratchを開く</button>
@@ -47,6 +65,53 @@ a {color: #006e58;}
 </form>
 <p id="error" role="alert"></p>
 <p id="scratch-status" role="status"></p>
+
+<section id="lan-section" class="lan-card">
+<div class="lan-header">
+<div>
+<h2>LANに公開（教室・家庭のiPad / Chromebook / 別PCと共有）</h2>
+<span id="lan-mode-badge" class="lan-badge local">このPCのみ</span>
+</div>
+<button id="toggle-lan" type="button" disabled>LANに公開する</button>
+</div>
+<p>必要なときだけONにします。初回はOSのファイアウォール確認が出る場合があります（Windowsで「パブリック ネットワーク」と判定された場合も受信許可が必要です）。</p>
+<p id="lan-error" class="lan-error" role="alert"></p>
+<div id="lan-closed-panel">
+<p>現在は<strong>このPCのみ（127.0.0.1）</strong>で待ち受けています。同じLANのiPad・Chromebook・別PCから開くときはONにしてください。</p>
+</div>
+<div id="lan-open-panel" class="hidden">
+<div id="lan-nic-row" class="hidden">
+<label for="lan-nic-select">使うネットワーク</label>
+<select id="lan-nic-select"></select>
+</div>
+<p id="lan-no-ip" class="lan-error hidden">Wi-Fiまたは有線LANのIPv4アドレスが見つかりませんでした。ネットワーク接続を確認してください。</p>
+<div id="lan-share-details" class="hidden">
+<div class="lan-qr-wrap">
+<div id="lan-qr" class="lan-qr"></div>
+<div style="flex:1; min-width:220px;">
+<div>別PC・iPad・Chromebookで開くURL（<code>http://</code>を省略せず入力してブックマーク）</div>
+<div class="lan-url-row">
+<code id="lan-url" class="lan-url"></code>
+<button id="copy-lan-url" type="button">URLをコピー</button>
+<span id="copy-lan-status" role="status"></span>
+</div>
+<p style="margin:6px 0 0; font-size:.9em;">このURLから開くと設定画面は表示されず、Scratchのエディターへ直接入ります。複数回使う場合はホストPCのIP固定またはDHCP固定割当を推奨します（.NET箱庭のUnity Webアプリは別入口<code>http://&lt;IP&gt;:8701/</code>）。</p>
+</div>
+</div>
+</div>
+<div class="lan-notice">
+<strong>平文HTTP（<code>http://&lt;IP&gt;:8601</code>）で開くときの制限:</strong>
+<ul>
+<li>カメラ・マイク・音声認識</li>
+<li><code>navigator.clipboard</code>（コピーボタンは<code>execCommand('copy')</code>または手入力で代替）</li>
+<li><code>storage.persist()</code>（ブラウザ保存の永続化保護）</li>
+<li>File System Access API（フォルダーへの直接書き出し）</li>
+</ul>
+<p style="margin:4px 0 0;">共有端末や授業での作品保存・提出には、通常の<code>.sb3</code>ダウンロード保存と各校のファイル共有・LMS等を使ってください。</p>
+</div>
+</div>
+</section>
+
 <div class="guide-images">
 <img src="/guide-images/extension-card.png" alt="拡張機能「mc-remote／マイクラリモコン」のパネル" width="314" height="363">
 <img src="/guide-images/wirescope-mini.png" alt="WireScope miniの「接続する」ボタン" width="352" height="185">
