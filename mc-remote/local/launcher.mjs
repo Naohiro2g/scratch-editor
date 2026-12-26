@@ -8,10 +8,10 @@ import {
 } from './lan-network.mjs';
 import {generateQrSvg} from './qr-svg.mjs';
 import {createReadStream} from 'node:fs';
-import {access, readFile, realpath, rename, stat, writeFile} from 'node:fs/promises';
+import {access, readdir, readFile, realpath, rename, stat, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {createConnection, createServer as createTcpServer} from 'node:net';
-import {dirname, extname, join, resolve, sep} from 'node:path';
+import {basename, dirname, extname, join, resolve, sep} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {once} from 'node:events';
 
@@ -33,12 +33,27 @@ const mime = {
     '.mp3': 'audio/mpeg'
 };
 
-export const validateTarget = target => {
+const TOOL_PARENT_DIR = 'mc-remote-scratch-LAN';
+const VERSION_DIR_PATTERN = /^\d+\.\d+\.\d+[a-z0-9.-]*$/i;
+const VERSION_PARSE_PATTERN = /^(\d+)\.(\d+)\.(\d+)(?:[-.]?([a-zA-Z]+)[-.]?(\d+)?)?$/;
+const PRERELEASE_RANK = {a: 1, alpha: 1, b: 2, beta: 2, rc: 3};
+const RESERVED_SETTINGS_KEYS = new Set([
+    'schema_version',
+    'default_target_id',
+    'targets',
+    'host',
+    'port',
+    'lan_open',
+    'token'
+]);
+const FAVICON_NAMES = new Set(['/favicon.svg', '/favicon.ico', '/apple-touch-icon.png']);
+
+export const validateTarget = (target, {allowUnknownKeys = false} = {}) => {
     if (
         !target ||
         typeof target !== 'object' ||
         Array.isArray(target) ||
-        Object.keys(target).some(key => !['host', 'port'].includes(key)) ||
+        (!allowUnknownKeys && Object.keys(target).some(key => !['host', 'port'].includes(key))) ||
         typeof target.host !== 'string' ||
         !/^(?:[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?|[a-f0-9]*:[a-f0-9:]+)$/i.test(target.host) ||
         target.host.length > 253 ||
@@ -51,23 +66,112 @@ export const validateTarget = target => {
     return {host: target.host, port: target.port};
 };
 
-export const normalizeSettings = value => {
-    if (value && typeof value === 'object' && !Array.isArray(value) && 'host' in value) {
-        const endpoint = validateTarget(value);
+export const normalizeSettings = (value, options = {}) => {
+    if (value && typeof value === 'object' && !Array.isArray(value) && 'host' in value && !('targets' in value)) {
+        const endpoint = validateTarget(value, options);
         return {schema_version: 1,
             default_target_id: 'local',
             targets: [{id: 'local', label: 'Minecraft', ...endpoint}]};
     }
-    return validateConnectionTargets(value);
+    return validateConnectionTargets(value, options);
 };
 
-const readTarget = async root => {
+const compareVersionDirs = (a, b) => {
+    const matchA = VERSION_PARSE_PATTERN.exec(a);
+    const matchB = VERSION_PARSE_PATTERN.exec(b);
+    if (!matchA || !matchB) return a.localeCompare(b, 'en', {numeric: true});
+    for (let i = 1; i <= 3; i++) {
+        const diff = Number(matchA[i]) - Number(matchB[i]);
+        if (diff !== 0) return diff;
+    }
+    const tagA = matchA[4];
+    const tagB = matchB[4];
+    if (!tagA && !tagB) return 0;
+    if (!tagA) return 1;
+    if (!tagB) return -1;
+    const rankA = PRERELEASE_RANK[tagA.toLowerCase()] || 0;
+    const rankB = PRERELEASE_RANK[tagB.toLowerCase()] || 0;
+    if (rankA !== rankB) return rankA - rankB;
+    const tagDiff = tagA.toLowerCase().localeCompare(tagB.toLowerCase());
+    if (tagDiff !== 0) return tagDiff;
+    return Number(matchA[5] || 0) - Number(matchB[5] || 0);
+};
+
+const isRegularFile = async filePath => {
     try {
-        return normalizeSettings(JSON.parse(await readFile(join(root, 'settings.json'), 'utf8')));
+        return (await stat(filePath)).isFile();
     } catch (error) {
-        if (error.code === 'ENOENT') return null;
+        if (['ENOENT', 'ENOTDIR'].includes(error.code)) return false;
+        throw error;
+    }
+};
+
+const extractPreservedExtra = raw => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !('targets' in raw)) return {};
+    const extra = {};
+    for (const [key, value] of Object.entries(raw)) {
+        if (!RESERVED_SETTINGS_KEYS.has(key)) extra[key] = value;
+    }
+    return extra;
+};
+
+const parseSettingsFile = async filePath => {
+    try {
+        const raw = JSON.parse(await readFile(filePath, 'utf8'));
+        const target = normalizeSettings(raw, {allowUnknownKeys: true});
+        return {target, preservedExtra: extractPreservedExtra(raw)};
+    } catch (error) {
         throw new Error(`settings.jsonを読み取れません: ${error.message}`, {cause: error});
     }
+};
+
+const writeSettingsAtomic = async (settingsPath, targetValue, extraTopLevel = {}) => {
+    const tmpPath = `${settingsPath}.tmp`;
+    await writeFile(tmpPath, `${JSON.stringify({...extraTopLevel, ...targetValue}, null, 2)}\n`, {
+        mode: 0o600
+    });
+    await rename(tmpPath, settingsPath);
+};
+
+const loadInitialSettings = async root => {
+    const resolvedRoot = resolve(root);
+    const parentDir = dirname(resolvedRoot);
+    const localSettingsPath = join(resolvedRoot, 'settings.json');
+    const parentSettingsPath = join(parentDir, 'settings.json');
+    const parentHasSettings = parentDir !== resolvedRoot && await isRegularFile(parentSettingsPath);
+    const useParent = parentDir !== resolvedRoot && (basename(parentDir) === TOOL_PARENT_DIR || parentHasSettings);
+    const settingsPath = useParent ? parentSettingsPath : localSettingsPath;
+    if (await isRegularFile(settingsPath)) {
+        const {target, preservedExtra} = await parseSettingsFile(settingsPath);
+        return {settingsPath, target, preservedExtra, saved: true};
+    }
+    if (useParent) {
+        let candidatePath = null;
+        if (await isRegularFile(localSettingsPath)) {
+            candidatePath = localSettingsPath;
+        } else if (basename(parentDir) === TOOL_PARENT_DIR) {
+            const currentName = basename(resolvedRoot);
+            const entries = await readdir(parentDir, {withFileTypes: true});
+            const candidates = [];
+            for (const entry of entries) {
+                if (!entry.isDirectory() || entry.name === currentName || !VERSION_DIR_PATTERN.test(entry.name)) {
+                    continue;
+                }
+                const siblingSettings = join(parentDir, entry.name, 'settings.json');
+                if (await isRegularFile(siblingSettings)) {
+                    candidates.push({name: entry.name, path: siblingSettings});
+                }
+            }
+            candidates.sort((a, b) => compareVersionDirs(b.name, a.name));
+            if (candidates.length > 0) candidatePath = candidates[0].path;
+        }
+        if (candidatePath) {
+            const {target, preservedExtra} = await parseSettingsFile(candidatePath);
+            await writeSettingsAtomic(parentSettingsPath, target, preservedExtra);
+            return {settingsPath, target, preservedExtra, saved: true};
+        }
+    }
+    return {settingsPath, target: null, preservedExtra: {}, saved: false};
 };
 
 const readJsonBody = async request => {
@@ -165,9 +269,14 @@ export const createLocalServer = async ({
     startBridge,
     networkInterfaces
 }) => {
-    const savedTarget = await readTarget(root);
+    const {
+        settingsPath,
+        target: savedTarget,
+        preservedExtra,
+        saved: initialSaved
+    } = await loadInitialSettings(root);
     let target = savedTarget || defaultConnectionTargets();
-    let targetSaved = Boolean(savedTarget);
+    let targetSaved = initialSaved;
     let stopBridge;
     let changing = false;
     let changeComplete;
@@ -177,6 +286,7 @@ export const createLocalServer = async ({
     let actualWireScopePort = wireScopePort;
     const wsConnections = new Set();
     const appDir = dirname(fileURLToPath(import.meta.url));
+    const faviconsDir = await realpath(join(appDir, 'favicons'));
     const scratchRoot = await realpath(join(root, 'data/scratch'));
     const wireScopeRoot = await realpath(join(root, 'data/wirescope'));
     const page = await readFile(join(appDir, 'setup.html'));
@@ -383,10 +493,7 @@ export const createLocalServer = async ({
             try {
                 await stopBridge();
                 stopBridge = await startBridge(next, bridgeOrigins);
-                await writeFile(join(root, 'settings.json.tmp'), `${JSON.stringify(next, null, 2)}\n`, {
-                    mode: 0o600
-                });
-                await rename(join(root, 'settings.json.tmp'), join(root, 'settings.json'));
+                await writeSettingsAtomic(settingsPath, next, preservedExtra);
                 target = next;
                 targetSaved = true;
                 return sendJson(response, 200, target);
@@ -447,6 +554,13 @@ export const createLocalServer = async ({
             return sendJson(response, 405, {error: '対応していない操作です。'});
         }
 
+        if (FAVICON_NAMES.has(pathname)) {
+            const iconName = pathname.slice(1);
+            if (isAdmin) {
+                return serveFile(request, response, faviconsDir, iconName);
+            }
+            return serveFile(request, response, scratchRoot, `static/${iconName}`);
+        }
         if (pathname === '/target') {
             if (!isAdmin) return sendJson(response, 403, {error: '接続元が不正です。'});
             return sendJson(response, 200, {...target, saved: targetSaved});

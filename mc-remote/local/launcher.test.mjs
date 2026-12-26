@@ -474,3 +474,179 @@ test('toggles LAN mode with loopback admin boundary, same-origin /ws relay, and 
         }));
     }
 });
+
+const createVersionedRoot = async (parentDir, name) => {
+    const root = join(parentDir, name);
+    await mkdir(join(root, 'data/scratch/static'), {recursive: true});
+    await mkdir(join(root, 'data/wirescope'), {recursive: true});
+    await writeFile(join(root, 'data/wirescope/index.html'), '<h1>WireScope</h1>');
+    await writeFile(join(root, 'data/scratch/index.html'), '<h1>Scratch</h1>');
+    await writeFile(join(root, 'data/scratch/static/favicon.svg'), '<svg id="editor-cat"></svg>');
+    await writeFile(join(root, 'data/scratch/static/favicon.ico'), Buffer.from('editor-ico'));
+    await writeFile(join(root, 'data/scratch/static/apple-touch-icon.png'), Buffer.from('editor-apple'));
+    await writeFile(join(root, 'data/identity.json'), JSON.stringify({version: name}));
+    return root;
+};
+
+test('uses parent settings.json under mc-remote-scratch-LAN, inherits newest sibling, and tolerates unknown keys',
+    async t => {
+        const base = await mkdtemp(join(tmpdir(), 'scratch-parent-'));
+        t.after(() => rm(base, {recursive: true, force: true}));
+        const toolDir = join(base, 'mc-remote-scratch-LAN');
+        const oldB9 = await createVersionedRoot(toolDir, '2320.0.0b9');
+        const oldB10 = await createVersionedRoot(toolDir, '2320.0.0b10');
+        const oldLatest = await createVersionedRoot(toolDir, '2400.2.0');
+        const current = await createVersionedRoot(toolDir, '2400.4.0');
+
+        const legacyPayload = {
+            ...singleTarget('b9.local', 25575)
+        };
+        await writeFile(join(oldB9, 'settings.json'), JSON.stringify(legacyPayload));
+        await writeFile(join(oldB10, 'settings.json'), JSON.stringify(singleTarget('b10.local', 25575)));
+        const latestPayload = {
+            ...singleTarget('latest.local', 25579),
+            future_key: 'keep-me',
+            lan_open: true,
+            token: 'drop-me',
+            targets: [{
+                id: 'local',
+                label: 'Minecraft',
+                host: 'latest.local',
+                port: 25579,
+                target_extra: 'strip-from-runtime'
+            }]
+        };
+        await writeFile(join(oldLatest, 'settings.json'), JSON.stringify(latestPayload));
+
+        const server = await createLocalServer({
+            root: current,
+            webPort: 0,
+            bridgePort: 8602,
+            wireScopePort: 0,
+            startBridge: async () => async () => {}
+        });
+        t.after(() => server.close());
+
+        const parentSettings = JSON.parse(await readFile(join(toolDir, 'settings.json'), 'utf8'));
+        assert.equal(parentSettings.targets[0].host, 'latest.local');
+        assert.equal(parentSettings.targets[0].port, 25579);
+        assert.equal(parentSettings.future_key, 'keep-me');
+        assert.equal('lan_open' in parentSettings, false);
+        assert.equal('token' in parentSettings, false);
+        assert.equal('target_extra' in parentSettings.targets[0], false);
+        assert.deepEqual(JSON.parse(await readFile(join(oldLatest, 'settings.json'), 'utf8')), latestPayload);
+        const lanStatus = await (await fetch(`${server.url}/lan-status`)).json();
+        assert.equal(lanStatus.lan_open, false);
+
+        const config = await (await fetch(`${server.url}/editor/mc-remote-runtime-config.json`)).json();
+        assert.equal('future_key' in config, false);
+        assert.equal('target_extra' in config.connection_targets[0], false);
+
+        await rm(oldLatest, {recursive: true, force: true});
+        const updated = singleTarget('saved-parent.local', 25580);
+        const saveRes = await fetch(`${server.url}/target`, {
+            method: 'POST',
+            headers: {'Origin': server.url, 'Content-Type': 'application/json'},
+            body: JSON.stringify(updated)
+        });
+        assert.equal(saveRes.status, 200);
+        const afterSave = JSON.parse(await readFile(join(toolDir, 'settings.json'), 'utf8'));
+        assert.equal(afterSave.future_key, 'keep-me');
+        assert.deepEqual(afterSave.targets, updated.targets);
+        await assert.rejects(readFile(join(current, 'settings.json')));
+        assert.equal((await fetch(`${server.url}/settings.json`)).status, 404);
+        assert.equal((await fetch(`${server.url}/..%2fsettings.json`)).status, 404);
+    });
+
+test('falls back to local settings.json in unrelated parent dir unless parent settings.json already exists',
+    async t => {
+        const base = await mkdtemp(join(tmpdir(), 'scratch-downloads-'));
+        t.after(() => rm(base, {recursive: true, force: true}));
+        const downloads = join(base, 'Downloads');
+        const current = await createVersionedRoot(downloads, '2400.4.0');
+
+        const server = await createLocalServer({
+            root: current,
+            webPort: 0,
+            bridgePort: 8602,
+            wireScopePort: 0,
+            startBridge: async () => async () => {}
+        });
+        const payload = singleTarget('local-only.example', 25575);
+        assert.equal((await fetch(`${server.url}/target`, {
+            method: 'POST',
+            headers: {'Origin': server.url, 'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        })).status, 200);
+        assert.deepEqual(JSON.parse(await readFile(join(current, 'settings.json'), 'utf8')), payload);
+        await assert.rejects(readFile(join(downloads, 'settings.json')));
+        await server.close();
+
+        const customParent = join(base, 'CustomParent');
+        const customVersion = await createVersionedRoot(customParent, '2400.4.0');
+        await writeFile(
+            join(customParent, 'settings.json'),
+            JSON.stringify(singleTarget('preexisting.example', 25575))
+        );
+        const customServer = await createLocalServer({
+            root: customVersion,
+            webPort: 0,
+            bridgePort: 8602,
+            wireScopePort: 0,
+            startBridge: async () => async () => {}
+        });
+        t.after(() => customServer.close());
+        const target = await (await fetch(`${customServer.url}/target`)).json();
+        assert.equal(target.saved, true);
+        assert.equal(target.targets[0].host, 'preexisting.example');
+    });
+
+test('serves launcher favicons on loopback root and editor favicons under /editor/static and LAN root', async t => {
+    const base = await mkdtemp(join(tmpdir(), 'scratch-favicons-'));
+    t.after(() => rm(base, {recursive: true, force: true}));
+    const current = await createVersionedRoot(base, '2400.4.0');
+    const server = await createLocalServer({
+        root: current,
+        webPort: 0,
+        bridgePort: 8602,
+        wireScopePort: 0,
+        startBridge: async () => async () => {}
+    });
+    t.after(() => server.close());
+
+    const expectedSetupSvg = await readFile(new URL('./favicons/favicon.svg', import.meta.url), 'utf8');
+    const rootSvg = await fetch(`${server.url}/favicon.svg`);
+    assert.equal(rootSvg.status, 200);
+    assert.match(rootSvg.headers.get('content-type'), /image\/svg\+xml/);
+    assert.equal(await rootSvg.text(), expectedSetupSvg);
+
+    const rootIco = await fetch(`${server.url}/favicon.ico`);
+    assert.equal(rootIco.status, 200);
+    assert.match(rootIco.headers.get('content-type'), /image\/x-icon/);
+
+    const rootApple = await fetch(`${server.url}/apple-touch-icon.png`);
+    assert.equal(rootApple.status, 200);
+    assert.match(rootApple.headers.get('content-type'), /image\/png/);
+
+    const editorSvg = await fetch(`${server.url}/editor/static/favicon.svg`);
+    assert.equal(editorSvg.status, 200);
+    assert.equal(await editorSvg.text(), '<svg id="editor-cat"></svg>');
+
+    const lanCandidate = detectLanIpv4Candidates()[0] || null;
+    if (lanCandidate) {
+        const webPort = Number(new URL(server.url).port);
+        await fetch(`${server.url}/lan-mode`, {
+            method: 'POST',
+            headers: {'Origin': server.url, 'Content-Type': 'application/json'},
+            body: JSON.stringify({lan_open: true})
+        });
+        const lanRootSvg = await rawRequest({
+            hostname: lanCandidate.ip,
+            port: webPort,
+            path: '/favicon.svg',
+            localAddress: lanCandidate.ip
+        });
+        assert.equal(lanRootSvg.status, 200);
+        assert.equal(lanRootSvg.body, '<svg id="editor-cat"></svg>');
+    }
+});

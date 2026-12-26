@@ -1,7 +1,9 @@
+import base64
 import importlib.util
 import io
 import json
 from pathlib import Path
+import re
 import tarfile
 import tempfile
 import unittest
@@ -256,6 +258,10 @@ class LocalBuildTest(unittest.TestCase):
         self.assertIn('<h1>始める</h1>', rendered)
         self.assertIn('<a href="https://example.com">案内</a>', rendered)
         self.assertIn('mc-remote Scratch 2320.0.0b10', rendered)
+        match = re.search(r'<link rel="icon" href="data:image/svg\+xml;base64,([^"]+)" type="image/svg\+xml">', rendered)
+        self.assertIsNotNone(match)
+        expected_svg = (build.ROOT / 'mc-remote/local/favicons/favicon.svg').read_bytes()
+        self.assertEqual(base64.b64decode(match.group(1)), expected_svg)
 
 
 if __name__ == '__main__':

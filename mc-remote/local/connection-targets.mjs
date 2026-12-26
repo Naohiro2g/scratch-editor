@@ -8,16 +8,18 @@ export const defaultConnectionTargets = () => ({
     ]
 });
 
-export const validateConnectionTargets = value => {
+export const validateConnectionTargets = (value, {allowUnknownKeys = false} = {}) => {
     if (!value || typeof value !== 'object' || Array.isArray(value) || value.schema_version !== 1 ||
-        Object.keys(value).some(key => !['schema_version', 'default_target_id', 'targets'].includes(key)) ||
+        (!allowUnknownKeys &&
+            Object.keys(value).some(key => !['schema_version', 'default_target_id', 'targets'].includes(key))) ||
         !Array.isArray(value.targets) || !value.targets.length) {
         throw new Error('接続先一覧と既定の接続先を指定してください。');
     }
     const ids = new Set();
     const targets = value.targets.map(target => {
         if (!target || typeof target !== 'object' || Array.isArray(target) ||
-            Object.keys(target).some(key => !['id', 'label', 'host', 'port'].includes(key)) ||
+            (!allowUnknownKeys &&
+                Object.keys(target).some(key => !['id', 'label', 'host', 'port'].includes(key))) ||
             typeof target.id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(target.id) ||
             typeof target.label !== 'string' || !target.label.trim() ||
             typeof target.host !== 'string' || target.host.length > 253 ||
@@ -27,7 +29,7 @@ export const validateConnectionTargets = value => {
         }
         if (ids.has(target.id)) throw new Error(`接続先のIDが重複しています: ${target.id}`);
         ids.add(target.id);
-        return {...target, label: target.label.trim()};
+        return {id: target.id, label: target.label.trim(), host: target.host, port: target.port};
     });
     if (!ids.has(value.default_target_id)) throw new Error('既定の接続先を一覧から選んでください。');
     return {schema_version: 1, default_target_id: value.default_target_id, targets};

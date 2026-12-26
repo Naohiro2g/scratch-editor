@@ -162,8 +162,12 @@ Bridge OCI preserving its digest, and collects the WireScope pair. The candidate
 artifacts; neither workflow is permission to publish a tag or release.
 
 `mc-remote/local/` contains the Scratch Local launcher, setup page, ZIP user guide and tests.
-The ZIP root keeps the start script, README, notice and source guide visible; runtime files and
-saved connection settings live under `data/`. First launch opens setup; subsequent launches open
+The ZIP root keeps the start script, README, notice and source guide visible; runtime files live under `data/`.
+When the parent directory is named `mc-remote-scratch-LAN` (or `../settings.json` already exists), saved
+connection settings live at `../settings.json` and inherit once from the newest sibling `<version>/settings.json`
+when missing (falling back to `./settings.json` for standalone extracts); reading tolerates unknown keys and
+`lan_open` is never persisted. The Scratch editor uses `02-scratch-cat` favicons (`packages/scratch-gui/static/`),
+while the setup page and `はじめに.html` use `06-launcher-settings` (`mc-remote/local/favicons/`). First launch opens setup; subsequent launches open
 setup and the editor with `?extension=mcremote`. The setup page and packaged editor use a
 same-origin BroadcastChannel to reuse an open editor and lock target changes until its tab closes.
 `mc-remote/local-runtime-lock.json` pins official Node archives for Windows x64, macOS arm64 and Linux x64.
@@ -264,6 +268,7 @@ Review all changes and confirm:
 
 The new runtime config v2 uses independent target IDs with host/port and keeps the `?sandbox=<id>` query name.
 The GUI still reads v1 configs. VM runtime preserves `targetRouting: 'id'` and separates v2 ID tokens from v1 host tokens.
-The Local launcher keeps its target list in `settings.json`, derives both the GUI config and `data/bridge-targets.json`,
+The Local launcher keeps its target list in `settings.json` (`../settings.json` under `mc-remote-scratch-LAN`,
+with `./settings.json` fallback and sibling inheritance), derives both the GUI config and `data/bridge-targets.json`,
 and requires an ID-capable pinned Bridge. Legacy `{host, port}` settings migrate on read without overwriting the file until save.
 See `mc-remote/local/CONNECTION_TARGETS_PROPOSAL_ja.md` for the proposal awaiting human adoption.

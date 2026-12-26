@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import MarkdownIt from 'markdown-it';
 
 let source = '';
@@ -8,6 +9,10 @@ if (!/^\d+\.\d+\.\d+[a-z0-9.]*$/.test(version)) {
     throw new Error('Guide version is invalid');
 }
 
+const iconDataUri = `data:image/svg+xml;base64,${readFileSync(
+    new URL('./favicons/favicon.svg', import.meta.url)
+).toString('base64')}`;
+
 const markdown = new MarkdownIt({html: false, linkify: true});
 const content = markdown.render(source);
 process.stdout.write(`<!doctype html>
@@ -15,6 +20,7 @@ process.stdout.write(`<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>はじめに — mc-remote Scratch ${version}</title>
+<link rel="icon" href="${iconDataUri}" type="image/svg+xml">
 <style>
 body {margin: 0; background: #f3f8f6; color: #243439; font: 17px/1.7 system-ui, sans-serif;}
 main {max-width: 800px; margin: 0 auto; padding: 20px 24px 72px;}

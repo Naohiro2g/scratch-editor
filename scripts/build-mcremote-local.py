@@ -299,6 +299,8 @@ def build(args):
         files['app/' + name] = (ROOT / 'mc-remote/local' / name).read_bytes()
     for name in ['extension-card.png', 'wirescope-mini.png']:
         files['app/guide-images/' + name] = (ROOT / 'mc-remote/local/guide-images' / name).read_bytes()
+    for name in ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png']:
+        files['app/favicons/' + name] = (ROOT / 'mc-remote/local/favicons' / name).read_bytes()
     source = source_archive()
     files['source/scratch-source.tar.gz'] = source
     files['licenses/Bridge-AGPL-3.0.txt'] = (ROOT / 'LICENSE').read_bytes()
