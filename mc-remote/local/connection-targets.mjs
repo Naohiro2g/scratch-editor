@@ -3,7 +3,8 @@ export const defaultConnectionTargets = () => ({
     default_target_id: 'minecraft',
     targets: [
         {id: 'minecraft', label: 'Minecraft', host: '127.0.0.1', port: 25575},
-        {id: 'unity', label: '.NET箱庭', host: '127.0.0.1', port: 25585}
+        {id: 'unity', label: '.NET箱庭', host: '127.0.0.1', port: 25585},
+        {id: 'python', label: 'Python箱庭', host: '127.0.0.1', port: 25525}
     ]
 });
 

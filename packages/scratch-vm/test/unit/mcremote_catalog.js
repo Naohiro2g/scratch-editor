@@ -4,6 +4,7 @@ const test = require('tap').test;
 const {
     canonicalStringify,
     pickerBlockId,
+    sha256BytesHex,
     validateCatalogResult
 } = require('../../src/extensions/scratch3_mcremote/catalog');
 
@@ -97,4 +98,49 @@ test('pickerBlockId shortens only the special minecraft namespace', t => {
     t.equal(pickerBlockId('minecraft:oak_log'), 'oak_log');
     t.equal(pickerBlockId('examplemod:ruby_block'), 'examplemod:ruby_block');
     t.end();
+});
+
+test('sha256BytesHex matches Node SHA-256 across block boundaries and UTF-8 text', t => {
+    const samples = [
+        '',
+        'abc',
+        'a'.repeat(55),
+        'a'.repeat(56),
+        'a'.repeat(64),
+        'a'.repeat(128),
+        'マイクラリモコン箱庭',
+        canonicalStringify(catalogBody)
+    ];
+    for (const sample of samples) {
+        const expected = crypto.createHash('sha256').update(sample, 'utf8')
+            .digest('hex');
+        const actual = sha256BytesHex(new TextEncoder().encode(sample));
+        t.equal(actual, expected, `digest matches for length ${sample.length}`);
+    }
+    t.end();
+});
+
+test('validateCatalogResult falls back to pure-JS SHA-256 when crypto.subtle is unavailable', async t => {
+    const descriptor = Object.getOwnPropertyDescriptor(global, 'crypto');
+    Object.defineProperty(global, 'crypto', {
+        configurable: true,
+        writable: true,
+        value: {getRandomValues: () => {}}
+    });
+    try {
+        const catalogHash = await sha256(canonicalStringify(catalogBody));
+        const result = Object.assign({catalogHash}, catalogBody);
+        const validated = await validateCatalogResult(result, catalogHash);
+        t.equal(validated.catalogHash, catalogHash);
+        await t.rejects(
+            validateCatalogResult(result, '0'.repeat(64)),
+            {reason: 'catalog_hash_mismatch'}
+        );
+    } finally {
+        if (descriptor) {
+            Object.defineProperty(global, 'crypto', descriptor);
+        } else {
+            delete global.crypto;
+        }
+    }
 });

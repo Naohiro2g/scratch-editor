@@ -34,21 +34,24 @@ let currentRuntimeConfig = Object.freeze({
     ...EMPTY_PRODUCT_CONFIG
 });
 
-const isAllowedBridgeUrl = (bridgeUrl, pageUrl) => bridgeUrl.protocol === 'wss:' || (
+const isAllowedBridgeUrl = (bridgeUrl, pageUrl, {lanHttpMode = false} = {}) => bridgeUrl.protocol === 'wss:' || (
     bridgeUrl.protocol === 'ws:' &&
-    pageUrl.protocol === 'http:' &&
-    LOOPBACK_HOSTNAMES.has(pageUrl.hostname) &&
-    LOOPBACK_HOSTNAMES.has(bridgeUrl.hostname)
+    pageUrl.protocol === 'http:' && (
+        (LOOPBACK_HOSTNAMES.has(pageUrl.hostname) && LOOPBACK_HOSTNAMES.has(bridgeUrl.hostname)) ||
+        (Boolean(lanHttpMode) && bridgeUrl.host === pageUrl.host)
+    )
 );
 
-const isAllowedWireScopeUrl = (wireScopeUrl, pageUrl) => wireScopeUrl.origin !== pageUrl.origin && (
-    wireScopeUrl.protocol === 'https:' || (
-        wireScopeUrl.protocol === 'http:' &&
-        pageUrl.protocol === 'http:' &&
-        LOOPBACK_HOSTNAMES.has(pageUrl.hostname) &&
-        LOOPBACK_HOSTNAMES.has(wireScopeUrl.hostname)
-    )
-) && !wireScopeUrl.username && !wireScopeUrl.password && !wireScopeUrl.search && !wireScopeUrl.hash;
+const isAllowedWireScopeUrl = (wireScopeUrl, pageUrl, {lanHttpMode = false} = {}) =>
+    wireScopeUrl.origin !== pageUrl.origin && (
+        wireScopeUrl.protocol === 'https:' || (
+            wireScopeUrl.protocol === 'http:' &&
+            pageUrl.protocol === 'http:' && (
+                (LOOPBACK_HOSTNAMES.has(pageUrl.hostname) && LOOPBACK_HOSTNAMES.has(wireScopeUrl.hostname)) ||
+                (Boolean(lanHttpMode) && wireScopeUrl.hostname === pageUrl.hostname)
+            )
+        )
+    ) && !wireScopeUrl.username && !wireScopeUrl.password && !wireScopeUrl.search && !wireScopeUrl.hash;
 
 const assertSchema = (validate, value, configName) => {
     if (validate(value)) return;
@@ -117,11 +120,17 @@ const normalizeRuntimeConfig = (...[value]) => {
         });
     }
 
+    const lanHttpMode = value.schema_version === 2 && value.lan_http_mode === true;
     const bridgeUrl = new URL(value.bridge_url);
     const pageUrl = new URL(window.location.href);
-    if (!isAllowedBridgeUrl(bridgeUrl, pageUrl) || bridgeUrl.username || bridgeUrl.password || bridgeUrl.hash) {
+    if (
+        !isAllowedBridgeUrl(bridgeUrl, pageUrl, {lanHttpMode}) ||
+        bridgeUrl.username ||
+        bridgeUrl.password ||
+        bridgeUrl.hash
+    ) {
         throw new Error(
-            'bridge_url must be WSS, or WS between an HTTP loopback page and loopback bridge, ' +
+            'bridge_url must be WSS, or WS for HTTP loopback (or same-origin when lan_http_mode is true), ' +
             'without credentials or a fragment'
         );
     }
@@ -135,9 +144,10 @@ const normalizeRuntimeConfig = (...[value]) => {
     let wireScopeUrl = null;
     if (typeof value.wirescope_url !== 'undefined') {
         const candidate = new URL(value.wirescope_url);
-        if (!isAllowedWireScopeUrl(candidate, pageUrl)) {
+        if (!isAllowedWireScopeUrl(candidate, pageUrl, {lanHttpMode})) {
             throw new Error(
-                'wirescope_url must be a distinct HTTPS origin, or a distinct HTTP loopback origin, ' +
+                'wirescope_url must be a distinct HTTPS origin, or a distinct HTTP loopback origin ' +
+                '(or same-hostname distinct port when lan_http_mode is true), ' +
                 'without credentials, query, or fragment'
             );
         }

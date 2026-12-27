@@ -21,3 +21,12 @@ v1の`{id, label, sandbox}`は従来どおり読みます。v2は`default_sandbo
 `connection_targets`を`[{id, label, host, port}, ...]`へ変更します。新旧フィールドは混在させません。
 ブラウザは`?sandbox=<id>`で接続し、host・portは一覧の情報として扱います。ID対応Bridgeが必要です。
 IDの重複や一覧外の既定は拒否します。詳細は`mc-remote/local/CONNECTION_TARGETS_PROPOSAL_ja.md`にあります。
+
+### 明示LAN簡易mode（`lan_http_mode`）
+
+`schema_version: 2`では任意フィールド`lan_http_mode`（boolean、既定`false`）を持てます。省略または`false`の場合は
+従来どおり非loopbackの平文`ws:`／`http:`を拒否（fail closed）します。`lan_http_mode: true`かつScratchページ自体が
+`http:`で配信されているときに限り、same-originの`ws:` `bridge_url`（`bridgeUrl.host === pageUrl.host`）および
+同一`hostname`・別ポートの`http:` `wirescope_url`（`wireScopeUrl.hostname === pageUrl.hostname &&
+wireScopeUrl.origin !== pageUrl.origin`）を受理します。`https:`ページ上では同フラグがあっても平文`ws:`／`http:`を
+受理しません。

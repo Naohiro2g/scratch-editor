@@ -5,6 +5,8 @@ import {join} from 'node:path';
 import {test} from 'node:test';
 import {createServer, request} from 'node:http';
 import {once} from 'node:events';
+import WebSocket, {WebSocketServer} from 'ws';
+import {detectLanIpv4Candidates} from './lan-network.mjs';
 import {browserCommands, createLocalServer, validateTarget} from './launcher.mjs';
 
 const singleTarget = (host, port) => ({
@@ -66,14 +68,15 @@ test('serves editor and runtime settings on loopback and preserves pairing stora
     assert.equal((await (await fetch(`${url}/target`)).json()).saved, false);
 });
 
-test('serves two local target IDs and sends the same list to Bridge', async t => {
+test('serves three local target IDs and sends the same list to Bridge', async t => {
     const {url, calls} = await setup(t);
     const config = await (await fetch(`${url}/editor/mc-remote-runtime-config.json`)).json();
     assert.equal(config.schema_version, 2);
     assert.equal(config.default_target_id, 'minecraft');
     assert.deepEqual(config.connection_targets.map(({id, host, port}) => ({id, host, port})), [
         {id: 'minecraft', host: '127.0.0.1', port: 25575},
-        {id: 'unity', host: '127.0.0.1', port: 25585}
+        {id: 'unity', host: '127.0.0.1', port: 25585},
+        {id: 'python', host: '127.0.0.1', port: 25525}
     ]);
     assert.deepEqual(calls[0].targets, config.connection_targets);
 });
@@ -275,4 +278,199 @@ test('stops the replacement Bridge when shutdown occurs during a target change',
     await shutdown;
     await update.catch(() => {});
     assert.deepEqual(stopped, ['127.0.0.1', 'other.local']);
+});
+
+const rawRequest = ({hostname, port, path, method = 'GET', headers = {}, localAddress}) =>
+    new Promise((resolve, reject) => {
+        const req = request({hostname, port, path, method, headers, localAddress}, response => {
+            const chunks = [];
+            response.on('data', chunk => chunks.push(chunk));
+            response.on('end', () => resolve({
+                status: response.statusCode,
+                headers: response.headers,
+                body: Buffer.concat(chunks).toString('utf8')
+            }));
+        });
+        req.on('error', reject);
+        req.end();
+    });
+
+test('toggles LAN mode with loopback admin boundary, same-origin /ws relay, and DNS rebinding rejection', async t => {
+    const root = await mkdtemp(join(tmpdir(), 'scratch-local-lan-'));
+    t.after(() => rm(root, {recursive: true, force: true}));
+    await mkdir(join(root, 'data/scratch'), {recursive: true});
+    await mkdir(join(root, 'data/wirescope'), {recursive: true});
+    await writeFile(join(root, 'data/wirescope/index.html'), '<h1>WireScope</h1>');
+    await writeFile(join(root, 'data/scratch/index.html'), '<h1>Scratch</h1>');
+    await writeFile(join(root, 'data/identity.json'), JSON.stringify({version: '2400.2.0'}));
+
+    const seenUpgrades = [];
+    const wss = new WebSocketServer({host: '127.0.0.1', port: 0});
+    await once(wss, 'listening');
+    t.after(() => new Promise(resolveClose => wss.close(resolveClose)));
+    const bridgePort = wss.address().port;
+    wss.on('connection', (ws, req) => {
+        seenUpgrades.push({
+            url: req.url,
+            origin: req.headers.origin,
+            protocol: ws.protocol
+        });
+        ws.on('message', data => ws.send(`echo:${data.toString()}`));
+    });
+
+    const lanCandidate = detectLanIpv4Candidates()[0] || null;
+    const server = await createLocalServer({
+        root,
+        webPort: 0,
+        bridgePort,
+        wireScopePort: 0,
+        startBridge: async () => async () => {}
+    });
+    t.after(() => server.close());
+
+    const webPort = Number(new URL(server.url).port);
+    const defaultStatus = await (await fetch(`${server.url}/lan-status`)).json();
+    assert.equal(defaultStatus.lan_open, false);
+    assert.equal(defaultStatus.bind_host, '127.0.0.1');
+    const wireScopePort = defaultStatus.wirescope_port;
+
+    const badLanBody = await fetch(`${server.url}/lan-mode`, {
+        method: 'POST',
+        headers: {'Origin': server.url, 'Content-Type': 'application/json'},
+        body: JSON.stringify({lan_open: 'yes'})
+    });
+    assert.equal(badLanBody.status, 400);
+
+    const badOrigin = await fetch(`${server.url}/lan-mode`, {
+        method: 'POST',
+        headers: {'Origin': 'http://evil.example', 'Content-Type': 'application/json'},
+        body: JSON.stringify({lan_open: true})
+    });
+    assert.equal(badOrigin.status, 403);
+
+    const enabled = await (await fetch(`${server.url}/lan-mode`, {
+        method: 'POST',
+        headers: {'Origin': server.url, 'Content-Type': 'application/json'},
+        body: JSON.stringify({lan_open: true})
+    })).json();
+    assert.equal(enabled.lan_open, true);
+    assert.equal(enabled.bind_host, '0.0.0.0');
+    assert.equal(enabled.web_port, webPort);
+    assert.equal(enabled.wirescope_port, wireScopePort);
+    if (lanCandidate) {
+        assert.equal(enabled.candidates[0].web_url, `http://${lanCandidate.ip}:${webPort}/`);
+        assert.ok(enabled.candidates[0].qr_svg.startsWith('<svg '));
+    }
+
+    // Verify same-origin /ws relay preserves sandbox query and subprotocol, and rejects mismatched Origin.
+    const wsTargetHost = lanCandidate ? lanCandidate.ip : '127.0.0.1';
+    const wsOrigin = `http://${wsTargetHost}:${webPort}`;
+    const socket = new WebSocket(`ws://${wsTargetHost}:${webPort}/ws?sandbox=unity`, 'mcremote.bridge.one-shot.v1', {
+        origin: wsOrigin
+    });
+    await once(socket, 'open');
+    const reply = once(socket, 'message');
+    socket.send('ping');
+    assert.equal((await reply)[0].toString(), 'echo:ping');
+    assert.deepEqual(seenUpgrades[0], {
+        url: '/ws?sandbox=unity',
+        origin: `http://127.0.0.1:${webPort}`,
+        protocol: 'mcremote.bridge.one-shot.v1'
+    });
+
+    const badWsOrigin = new WebSocket(`ws://${wsTargetHost}:${webPort}/ws?sandbox=unity`, {
+        origin: 'http://evil.example'
+    });
+    const [badWsErr] = await once(badWsOrigin, 'unexpected-response');
+    assert.equal(badWsErr.statusCode ?? 403, 403);
+
+    if (lanCandidate) {
+        const lanIp = lanCandidate.ip;
+        const rootRedirect = await rawRequest({hostname: lanIp, port: webPort, path: '/', localAddress: lanIp});
+        assert.equal(rootRedirect.status, 302);
+        assert.equal(rootRedirect.headers.location, '/editor/?extension=mcremote');
+        assert.ok(!rootRedirect.body.includes('toggle-lan'));
+
+        for (const [method, path] of [
+            ['GET', '/target'],
+            ['GET', '/lan-status'],
+            ['GET', '/setup.mjs'],
+            ['POST', '/target'],
+            ['POST', '/lan-mode']
+        ]) {
+            const adminRes = await rawRequest({
+                hostname: lanIp,
+                port: webPort,
+                path,
+                method,
+                localAddress: lanIp,
+                headers: method === 'POST' ?
+                    {'Origin': `http://${lanIp}:${webPort}`, 'Content-Type': 'application/json'} : {}
+            });
+            assert.equal(adminRes.status, 403, `${method} ${path} must fail closed on LAN IP`);
+        }
+
+        const forgedLoopback = await rawRequest({
+            hostname: lanIp,
+            port: webPort,
+            path: '/target',
+            localAddress: lanIp,
+            headers: {Host: `127.0.0.1:${webPort}`}
+        });
+        assert.equal(forgedLoopback.status, 403);
+
+        const rebindRes = await rawRequest({
+            hostname: lanIp,
+            port: webPort,
+            path: '/editor/',
+            localAddress: lanIp,
+            headers: {Host: `evil.example:${webPort}`}
+        });
+        assert.equal(rebindRes.status, 403);
+
+        const rebindWsRes = await rawRequest({
+            hostname: lanIp,
+            port: wireScopePort,
+            path: '/',
+            localAddress: lanIp,
+            headers: {Host: `evil.example:${wireScopePort}`}
+        });
+        assert.equal(rebindWsRes.status, 403);
+
+        const lanConfigRes = await rawRequest({
+            hostname: lanIp,
+            port: webPort,
+            path: '/editor/mc-remote-runtime-config.json',
+            localAddress: lanIp
+        });
+        assert.equal(lanConfigRes.status, 200);
+        const lanConfig = JSON.parse(lanConfigRes.body);
+        assert.equal(lanConfig.lan_http_mode, true);
+        assert.equal(lanConfig.bridge_url, `ws://${lanIp}:${webPort}/ws`);
+        assert.equal(lanConfig.wirescope_url, `http://${lanIp}:${wireScopePort}/`);
+
+        const wireScopeRes = await rawRequest({hostname: lanIp, port: wireScopePort, path: '/', localAddress: lanIp});
+        assert.equal(wireScopeRes.status, 200);
+        assert.equal(wireScopeRes.body, '<h1>WireScope</h1>');
+    }
+
+    const closedPromise = lanCandidate ? once(socket, 'close') : null;
+    const disabled = await (await fetch(`${server.url}/lan-mode`, {
+        method: 'POST',
+        headers: {'Origin': server.url, 'Content-Type': 'application/json'},
+        body: JSON.stringify({lan_open: false})
+    })).json();
+    assert.equal(disabled.lan_open, false);
+    assert.equal(disabled.bind_host, '127.0.0.1');
+    if (closedPromise) await closedPromise;
+    else socket.close();
+
+    if (lanCandidate) {
+        await assert.rejects(rawRequest({
+            hostname: lanCandidate.ip,
+            port: webPort,
+            path: '/editor/',
+            localAddress: lanCandidate.ip
+        }));
+    }
 });

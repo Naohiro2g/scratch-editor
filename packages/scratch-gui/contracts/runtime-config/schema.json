@@ -156,6 +156,9 @@
         "storage_persist_enabled": {
           "type": "boolean"
         },
+        "lan_http_mode": {
+          "type": "boolean"
+        },
         "default_target_id": {
           "type": "string",
           "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$"

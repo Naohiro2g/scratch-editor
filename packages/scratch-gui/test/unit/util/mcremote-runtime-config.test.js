@@ -354,4 +354,51 @@ describe('McRemote runtime config', () => {
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('storage_persist_enabled'));
         warn.mockRestore();
     });
+
+    test('allows same-origin ws bridge and same-hostname distinct-port WireScope only in LAN HTTP mode', () => {
+        const {isAllowedBridgeUrl, isAllowedWireScopeUrl} = require('../../../src/lib/mcremote-runtime-config.js');
+        const lanPage = new URL('http://192.168.1.25:8601/editor/');
+        const httpsLanPage = new URL('https://192.168.1.25:8601/editor/');
+
+        expect(isAllowedBridgeUrl(new URL('ws://192.168.1.25:8601/ws'), lanPage)).toBe(false);
+        expect(isAllowedBridgeUrl(new URL('ws://192.168.1.25:8601/ws'), lanPage, {lanHttpMode: false})).toBe(false);
+        expect(isAllowedBridgeUrl(new URL('ws://192.168.1.25:8601/ws'), lanPage, {lanHttpMode: true})).toBe(true);
+        expect(isAllowedBridgeUrl(new URL('ws://192.168.1.25:8602/ws'), lanPage, {lanHttpMode: true})).toBe(false);
+        expect(isAllowedBridgeUrl(new URL('ws://192.168.1.99:8601/ws'), lanPage, {lanHttpMode: true})).toBe(false);
+        expect(isAllowedBridgeUrl(new URL('ws://192.168.1.25:8601/ws'), httpsLanPage, {lanHttpMode: true})).toBe(false);
+
+        expect(isAllowedWireScopeUrl(new URL('http://192.168.1.25:8603/'), lanPage)).toBe(false);
+        expect(isAllowedWireScopeUrl(new URL('http://192.168.1.25:8603/'), lanPage, {lanHttpMode: false})).toBe(false);
+        expect(isAllowedWireScopeUrl(new URL('http://192.168.1.25:8603/'), lanPage, {lanHttpMode: true})).toBe(true);
+        expect(isAllowedWireScopeUrl(
+            new URL('http://192.168.1.25:8601/wirescope'), lanPage, {lanHttpMode: true}
+        )).toBe(false);
+        expect(isAllowedWireScopeUrl(new URL('http://192.168.1.99:8603/'), lanPage, {lanHttpMode: true})).toBe(false);
+        expect(isAllowedWireScopeUrl(
+            new URL('http://192.168.1.25:8603/'), httpsLanPage, {lanHttpMode: true}
+        )).toBe(false);
+    });
+
+    test.each([
+        ['non-boolean lan_http_mode on v2', {
+            schema_version: 2,
+            connection_enabled: true,
+            lan_http_mode: 'yes',
+            bridge_url: 'ws://127.0.0.1:8602',
+            default_target_id: 'minecraft',
+            connection_targets: [{id: 'minecraft', label: 'Minecraft', host: '127.0.0.1', port: 25575}]
+        }],
+        ['lan_http_mode on v1', require('../../../contracts/runtime-config/fixtures/invalid/lan-http-mode-v1.json')],
+        ['LAN HTTP config loaded on localhost origin',
+            require('../../../contracts/runtime-config/fixtures/valid-v2-lan-http.json')]
+    ])('fails closed for %s', async (_label, runtime) => {
+        mockConfigs(runtime);
+        const log = require('../../../src/lib/log.js').default;
+        const warn = jest.spyOn(log, 'warn').mockImplementation(() => {});
+        const {loadMcRemoteRuntimeConfig} = require('../../../src/lib/mcremote-runtime-config.js');
+
+        await expect(loadMcRemoteRuntimeConfig()).resolves.toMatchObject({connectionEnabled: false});
+        expect(warn).toHaveBeenCalled();
+        warn.mockRestore();
+    });
 });

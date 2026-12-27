@@ -1,5 +1,12 @@
 import {spawn} from 'node:child_process';
 import {defaultConnectionTargets, validateConnectionTargets} from './connection-targets.mjs';
+import {
+    detectLanIpv4Candidates,
+    isLoopbackAddress,
+    listLocalIpv4Addresses,
+    normalizeIpAddress
+} from './lan-network.mjs';
+import {generateQrSvg} from './qr-svg.mjs';
 import {createReadStream} from 'node:fs';
 import {access, readFile, realpath, rename, stat, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -63,6 +70,19 @@ const readTarget = async root => {
     }
 };
 
+const readJsonBody = async request => {
+    let body = '';
+    for await (const chunk of request) {
+        body += chunk;
+        if (Buffer.byteLength(body) > 65536) {
+            const error = new Error('入力が長すぎます。');
+            error.statusCode = 413;
+            throw error;
+        }
+    }
+    return JSON.parse(body);
+};
+
 const sendJson = (response, status, value) => {
     response.writeHead(status, {
         'Content-Type': 'application/json; charset=utf-8',
@@ -91,7 +111,60 @@ const serveFile = async (request, response, root, relative) => {
         .pipe(response);
 };
 
-export const createLocalServer = async ({root, webPort, bridgePort, wireScopePort, startBridge}) => {
+const isLoopbackHostHeader = (host, port) => {
+    const normalized = (host || '').toLowerCase();
+    return [`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`].includes(normalized);
+};
+
+const isAdminLoopbackRequest = (request, port) =>
+    isLoopbackAddress(request.socket.remoteAddress) && isLoopbackHostHeader(request.headers.host, port);
+
+const isAllowedAdminOrigin = (origin, port) => {
+    const normalized = (origin || '').toLowerCase();
+    return [`http://127.0.0.1:${port}`, `http://localhost:${port}`, `http://[::1]:${port}`].includes(normalized);
+};
+
+const ADMIN_STATIC_PATHS = new Set([
+    '/setup.mjs',
+    '/connection-targets.mjs',
+    '/guide-images/extension-card.png',
+    '/guide-images/wirescope-mini.png'
+]);
+
+const WS_FORWARD_HEADERS = [
+    'sec-websocket-key',
+    'sec-websocket-version',
+    'sec-websocket-protocol',
+    'sec-websocket-extensions'
+];
+
+const closeHttpServer = service => {
+    if (!service || !service.listening) return Promise.resolve();
+    service.closeAllConnections();
+    return new Promise(resolveClose => service.close(resolveClose));
+};
+
+const closeForRebind = service => {
+    if (!service || !service.listening) return Promise.resolve();
+    const closedPromise = new Promise(resolveClose => service.close(resolveClose));
+    service.closeIdleConnections();
+    return closedPromise;
+};
+
+const rejectUpgrade = (socket, status, text) => {
+    if (!socket.destroyed) {
+        socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+    }
+};
+
+export const createLocalServer = async ({
+    root,
+    webPort,
+    bridgePort,
+    wireScopePort,
+    startBridge,
+    networkInterfaces
+}) => {
     const savedTarget = await readTarget(root);
     let target = savedTarget || defaultConnectionTargets();
     let targetSaved = Boolean(savedTarget);
@@ -99,63 +172,209 @@ export const createLocalServer = async ({root, webPort, bridgePort, wireScopePor
     let changing = false;
     let changeComplete;
     let closed = false;
-    let handle;
+    let lanOpen = false;
+    let actualWebPort = webPort;
+    let actualWireScopePort = wireScopePort;
+    const wsConnections = new Set();
+    const appDir = dirname(fileURLToPath(import.meta.url));
     const scratchRoot = await realpath(join(root, 'data/scratch'));
     const wireScopeRoot = await realpath(join(root, 'data/wirescope'));
-    const page = await readFile(join(dirname(fileURLToPath(import.meta.url)), 'setup.html'));
-    const server = createServer((request, response) => {
-        handle(request, response).catch(error => {
-            console.error(`Scratch Local: ${request.method} ${request.url}: ${error.message}`);
-            if (response.headersSent) response.destroy(error);
-            else sendJson(response, 500, {error: '処理に失敗しました。起動画面のエラーを確認してください。'});
+    const page = await readFile(join(appDir, 'setup.html'));
+    const getInterfaces = () => (typeof networkInterfaces === 'function' ? networkInterfaces() : networkInterfaces);
+
+    const isAllowedHost = (request, port, currentLanOpen) => {
+        const host = request.headers.host;
+        if (typeof host !== 'string' || !host) return false;
+        if (isLoopbackHostHeader(host, port)) return isLoopbackAddress(request.socket.remoteAddress);
+        if (!currentLanOpen) return false;
+        const normalizedHost = host.toLowerCase();
+        const localAddress = normalizeIpAddress(request.socket.localAddress);
+        if (localAddress && normalizedHost === `${localAddress}:${port}`) return true;
+        for (const ip of listLocalIpv4Addresses(getInterfaces())) {
+            if (normalizedHost === `${ip}:${port}`) return true;
+        }
+        return false;
+    };
+
+    const buildLanStatus = () => {
+        const candidates = detectLanIpv4Candidates(getInterfaces()).map(candidate => {
+            const webUrl = `http://${candidate.ip}:${actualWebPort}/`;
+            return {
+                ip: candidate.ip,
+                interface_name: candidate.interfaceName,
+                is_virtual: candidate.isVirtual,
+                web_url: webUrl,
+                wirescope_url: `http://${candidate.ip}:${actualWireScopePort}/`,
+                qr_svg: generateQrSvg(webUrl)
+            };
         });
-    });
-    const wireScope = createServer((request, response) => {
-        const port = wireScope.address().port;
-        if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(request.headers.host)) {
+        return {
+            lan_open: lanOpen,
+            bind_host: lanOpen ? '0.0.0.0' : '127.0.0.1',
+            web_port: actualWebPort,
+            wirescope_port: actualWireScopePort,
+            local_url: `http://127.0.0.1:${actualWebPort}/`,
+            candidates
+        };
+    };
+
+    const destroyWsEntry = entry => {
+        wsConnections.delete(entry);
+        if (!entry.socket.destroyed) entry.socket.destroy();
+        if (entry.upstream && !entry.upstream.destroyed) entry.upstream.destroy();
+    };
+
+    const handleWireScopeRequest = (request, response) => {
+        if (!isAllowedHost(request, actualWireScopePort, lanOpen)) {
             return sendJson(response, 403, {error: '接続元が不正です。'});
         }
         if (!['GET', 'HEAD'].includes(request.method)) {
             return sendJson(response, 405, {error: '対応していない操作です。'});
         }
-        const pathname = new URL(request.url, `http://127.0.0.1:${port}`).pathname;
+        const pathname = new URL(request.url, `http://127.0.0.1:${actualWireScopePort}`).pathname;
         serveFile(request, response, wireScopeRoot, pathname.slice(1)).catch(error => {
             console.error(`Scratch Local WireScope: ${request.method} ${request.url}: ${error.message}`);
             if (response.headersSent) response.destroy(error);
             else sendJson(response, 500, {error: '処理に失敗しました。起動画面のエラーを確認してください。'});
         });
-    });
+    };
+
+    const handleUpgrade = (request, socket, head) => {
+        if (closed) return rejectUpgrade(socket, 503, 'Service Unavailable');
+        let pathname;
+        try {
+            if (typeof request.url !== 'string' || /[\r\n]/.test(request.url)) {
+                return rejectUpgrade(socket, 400, 'Bad Request');
+            }
+            pathname = new URL(request.url, `http://127.0.0.1:${actualWebPort}`).pathname;
+        } catch {
+            return rejectUpgrade(socket, 400, 'Bad Request');
+        }
+        if (pathname !== '/ws') return rejectUpgrade(socket, 404, 'Not Found');
+        if (!isAllowedHost(request, actualWebPort, lanOpen)) return rejectUpgrade(socket, 403, 'Forbidden');
+        const expectedOrigin = `http://${(request.headers.host || '').toLowerCase()}`;
+        if ((request.headers.origin || '').toLowerCase() !== expectedOrigin) {
+            return rejectUpgrade(socket, 403, 'Forbidden');
+        }
+        const upstream = createConnection({host: '127.0.0.1', port: bridgePort});
+        const entry = {socket, upstream, isLoopback: isLoopbackAddress(socket.remoteAddress)};
+        wsConnections.add(entry);
+        const cleanup = () => destroyWsEntry(entry);
+        socket.on('error', cleanup);
+        socket.on('close', cleanup);
+        upstream.on('error', () => {
+            rejectUpgrade(socket, 502, 'Bad Gateway');
+            cleanup();
+        });
+        upstream.on('close', cleanup);
+        upstream.on('connect', () => {
+            if (socket.destroyed || closed) {
+                cleanup();
+                return;
+            }
+            const lines = [
+                `GET ${request.url} HTTP/1.1`,
+                `Host: 127.0.0.1:${bridgePort}`,
+                `Origin: http://127.0.0.1:${actualWebPort}`,
+                'Upgrade: websocket',
+                'Connection: Upgrade'
+            ];
+            for (const header of WS_FORWARD_HEADERS) {
+                const value = request.headers[header];
+                if (typeof value === 'string' && !/[\r\n]/.test(value)) {
+                    lines.push(`${header}: ${value}`);
+                }
+            }
+            upstream.write(`${lines.join('\r\n')}\r\n\r\n`);
+            if (head && head.length > 0) upstream.write(head);
+            socket.pipe(upstream);
+            upstream.pipe(socket);
+        });
+    };
+
+    let server;
+    let wireScope;
     let url;
     let wireScopeUrl;
+    let handle;
+
+    const createMainServer = () => {
+        const instance = createServer((request, response) => {
+            handle(request, response).catch(error => {
+                console.error(`Scratch Local: ${request.method} ${request.url}: ${error.message}`);
+                if (response.headersSent) response.destroy(error);
+                else sendJson(response, 500, {error: '処理に失敗しました。起動画面のエラーを確認してください。'});
+            });
+        });
+        instance.on('upgrade', handleUpgrade);
+        return instance;
+    };
+
+    const createWireScopeServer = () => createServer(handleWireScopeRequest);
+
+    const rebindServers = async nextLanOpen => {
+        const prevHost = lanOpen ? '0.0.0.0' : '127.0.0.1';
+        const nextHost = nextLanOpen ? '0.0.0.0' : '127.0.0.1';
+        const prevServer = server;
+        const prevWireScope = wireScope;
+        const serverClosed = closeForRebind(prevServer);
+        const wireScopeClosed = closeForRebind(prevWireScope);
+        let nextServer;
+        let nextWireScope;
+        try {
+            nextWireScope = createWireScopeServer();
+            nextWireScope.listen(actualWireScopePort, nextHost);
+            await once(nextWireScope, 'listening');
+            nextServer = createMainServer();
+            nextServer.listen(actualWebPort, nextHost);
+            await once(nextServer, 'listening');
+            server = nextServer;
+            wireScope = nextWireScope;
+            lanOpen = nextLanOpen;
+            if (!nextLanOpen) {
+                for (const entry of Array.from(wsConnections)) {
+                    if (!entry.isLoopback) destroyWsEntry(entry);
+                }
+            }
+            void serverClosed;
+            void wireScopeClosed;
+        } catch (error) {
+            await Promise.all([closeHttpServer(nextServer), closeHttpServer(nextWireScope)]);
+            const rollbackWireScope = createWireScopeServer();
+            rollbackWireScope.listen(actualWireScopePort, prevHost);
+            await once(rollbackWireScope, 'listening');
+            const rollbackServer = createMainServer();
+            rollbackServer.listen(actualWebPort, prevHost);
+            await once(rollbackServer, 'listening');
+            server = rollbackServer;
+            wireScope = rollbackWireScope;
+            throw error;
+        }
+    };
+
     handle = async (request, response) => {
-        const port = server.address().port;
-        const origins = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
-        if (!origins.includes(`http://${request.headers.host}`)) {
+        if (!isAllowedHost(request, actualWebPort, lanOpen)) {
             return sendJson(response, 403, {error: '接続元が不正です。'});
         }
+        const isAdmin = isAdminLoopbackRequest(request, actualWebPort);
         const pathname = new URL(request.url, url).pathname;
         if (closed) return sendJson(response, 503, {error: '終了中です。'});
+
         if (request.method === 'POST' && pathname === '/target') {
-            if (!origins.includes(request.headers.origin)) {
+            if (!isAdmin || !isAllowedAdminOrigin(request.headers.origin, actualWebPort)) {
                 return sendJson(response, 403, {error: '接続元が不正です。'});
             }
             if (request.headers['content-type'] !== 'application/json') {
                 return sendJson(response, 415, {error: 'JSONで指定してください。'});
             }
-            if (changing) return sendJson(response, 409, {error: '接続先を変更中です。'});
+            if (changing) return sendJson(response, 409, {error: '設定を変更中です。'});
             let next;
             try {
-                let body = '';
-                for await (const chunk of request) {
-                    body += chunk;
-                    if (Buffer.byteLength(body) > 65536) {
-                        return sendJson(response, 413, {error: '入力が長すぎます。'});
-                    }
-                }
-                next = validateConnectionTargets(JSON.parse(body));
+                next = validateConnectionTargets(await readJsonBody(request));
             } catch (error) {
-                return sendJson(response, 400, {error: error.message});
+                return sendJson(response, error.statusCode || 400, {error: error.message});
             }
+            const bridgeOrigins = [url, `http://localhost:${actualWebPort}`];
             changing = true;
             let finishChange;
             changeComplete = new Promise(resolveChange => {
@@ -163,7 +382,7 @@ export const createLocalServer = async ({root, webPort, bridgePort, wireScopePor
             });
             try {
                 await stopBridge();
-                stopBridge = await startBridge(next, origins);
+                stopBridge = await startBridge(next, bridgeOrigins);
                 await writeFile(join(root, 'settings.json.tmp'), `${JSON.stringify(next, null, 2)}\n`, {
                     mode: 0o600
                 });
@@ -173,7 +392,7 @@ export const createLocalServer = async ({root, webPort, bridgePort, wireScopePor
                 return sendJson(response, 200, target);
             } catch (error) {
                 if (stopBridge) await stopBridge();
-                stopBridge = await startBridge(target, origins);
+                stopBridge = await startBridge(target, bridgeOrigins);
                 throw error;
             } finally {
                 changing = false;
@@ -181,20 +400,86 @@ export const createLocalServer = async ({root, webPort, bridgePort, wireScopePor
                 changeComplete = null;
             }
         }
+
+        if (request.method === 'POST' && pathname === '/lan-mode') {
+            if (!isAdmin || !isAllowedAdminOrigin(request.headers.origin, actualWebPort)) {
+                return sendJson(response, 403, {error: '接続元が不正です。'});
+            }
+            if (request.headers['content-type'] !== 'application/json') {
+                return sendJson(response, 415, {error: 'JSONで指定してください。'});
+            }
+            if (changing) return sendJson(response, 409, {error: '設定を変更中です。'});
+            let nextLanOpen;
+            try {
+                const parsed = await readJsonBody(request);
+                if (
+                    !parsed ||
+                    typeof parsed !== 'object' ||
+                    Array.isArray(parsed) ||
+                    Object.keys(parsed).length !== 1 ||
+                    typeof parsed.lan_open !== 'boolean'
+                ) {
+                    throw new Error('lan_openにはtrueまたはfalseを指定してください。');
+                }
+                nextLanOpen = parsed.lan_open;
+            } catch (error) {
+                return sendJson(response, error.statusCode || 400, {error: error.message});
+            }
+            changing = true;
+            let finishChange;
+            changeComplete = new Promise(resolveChange => {
+                finishChange = resolveChange;
+            });
+            try {
+                if (nextLanOpen !== lanOpen) {
+                    await rebindServers(nextLanOpen);
+                }
+                response.setHeader('Connection', 'close');
+                return sendJson(response, 200, buildLanStatus());
+            } finally {
+                changing = false;
+                finishChange();
+                changeComplete = null;
+            }
+        }
+
         if (!['GET', 'HEAD'].includes(request.method)) {
             return sendJson(response, 405, {error: '対応していない操作です。'});
         }
-        if (pathname === '/target') return sendJson(response, 200, {...target, saved: targetSaved});
+
+        if (pathname === '/target') {
+            if (!isAdmin) return sendJson(response, 403, {error: '接続元が不正です。'});
+            return sendJson(response, 200, {...target, saved: targetSaved});
+        }
+        if (pathname === '/lan-status') {
+            if (!isAdmin) return sendJson(response, 403, {error: '接続元が不正です。'});
+            return sendJson(response, 200, buildLanStatus());
+        }
+        if (ADMIN_STATIC_PATHS.has(pathname)) {
+            if (!isAdmin) return sendJson(response, 403, {error: '接続元が不正です。'});
+            return serveFile(request, response, appDir, pathname.slice(1));
+        }
         if (pathname === '/identity.json') {
             return sendJson(response, 200, JSON.parse(await readFile(join(root, 'data/identity.json'))));
         }
-        if (['/setup.mjs', '/editor-tab.mjs', '/connection-targets.mjs'].includes(pathname)) {
-            return serveFile(request, response, dirname(fileURLToPath(import.meta.url)), pathname.slice(1));
-        }
-        if (['/guide-images/extension-card.png', '/guide-images/wirescope-mini.png'].includes(pathname)) {
-            return serveFile(request, response, dirname(fileURLToPath(import.meta.url)), pathname.slice(1));
+        if (pathname === '/editor-tab.mjs') {
+            return serveFile(request, response, appDir, 'editor-tab.mjs');
         }
         if (pathname === '/editor/mc-remote-runtime-config.json') {
+            if (lanOpen) {
+                const reqHost = request.headers.host;
+                const reqHostname = new URL(`http://${reqHost}`).hostname;
+                return sendJson(response, 200, {
+                    schema_version: 2,
+                    connection_enabled: true,
+                    lan_http_mode: true,
+                    bridge_url: `ws://${reqHost}/ws`,
+                    wirescope_url: `http://${reqHostname}:${actualWireScopePort}/`,
+                    default_target_id: target.default_target_id,
+                    connection_targets: target.targets,
+                    storage_persist_enabled: true
+                });
+            }
             return sendJson(response, 200, {
                 schema_version: 2,
                 connection_enabled: true,
@@ -206,6 +491,13 @@ export const createLocalServer = async ({root, webPort, bridgePort, wireScopePor
             });
         }
         if (pathname === '/') {
+            if (!isAdmin) {
+                response.writeHead(302, {
+                    'Location': '/editor/?extension=mcremote',
+                    'Cache-Control': 'no-store'
+                });
+                return response.end();
+            }
             response.writeHead(200, {
                 'Content-Type': 'text/html; charset=utf-8',
                 'Cache-Control': 'no-store'
@@ -216,25 +508,27 @@ export const createLocalServer = async ({root, webPort, bridgePort, wireScopePor
         if (!pathname.startsWith('/editor/')) return sendJson(response, 404, {error: '見つかりません。'});
         return serveFile(request, response, scratchRoot, pathname.slice('/editor/'.length));
     };
+
+    server = createMainServer();
     server.listen(webPort, '127.0.0.1');
     await once(server, 'listening');
-    url = `http://127.0.0.1:${server.address().port}`;
+    actualWebPort = server.address().port;
+    url = `http://127.0.0.1:${actualWebPort}`;
     const close = async () => {
         if (closed) return;
         closed = true;
+        for (const entry of Array.from(wsConnections)) destroyWsEntry(entry);
         if (changeComplete) await changeComplete;
         if (stopBridge) await stopBridge();
-        await Promise.all([server, wireScope].map(service => {
-            if (!service.listening) return Promise.resolve();
-            service.closeAllConnections();
-            return new Promise(resolveClose => service.close(resolveClose));
-        }));
+        await Promise.all([closeHttpServer(server), closeHttpServer(wireScope)]);
     };
     try {
+        wireScope = createWireScopeServer();
         wireScope.listen(wireScopePort, '127.0.0.1');
         await once(wireScope, 'listening');
-        wireScopeUrl = `http://127.0.0.1:${wireScope.address().port}/`;
-        stopBridge = await startBridge(target, [url, `http://localhost:${server.address().port}`]);
+        actualWireScopePort = wireScope.address().port;
+        wireScopeUrl = `http://127.0.0.1:${actualWireScopePort}/`;
+        stopBridge = await startBridge(target, [url, `http://localhost:${actualWebPort}`]);
     } catch (error) {
         await close();
         throw error;
