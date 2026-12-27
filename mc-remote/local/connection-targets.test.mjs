@@ -28,3 +28,16 @@ test('rejects missing defaults, unknown fields and invalid endpoints', () => {
         assert.throws(() => validateConnectionTargets(value));
     }
 });
+
+test('tolerates and strips unknown keys when reading persisted settings', () => {
+    const value = {
+        ...defaultConnectionTargets(),
+        future_flag: true,
+        targets: defaultConnectionTargets().targets.map(target => ({...target, note: 'future'}))
+    };
+    assert.throws(() => validateConnectionTargets(value));
+    const parsed = validateConnectionTargets(value, {allowUnknownKeys: true});
+    assert.deepEqual(parsed, defaultConnectionTargets());
+    assert.equal('future_flag' in parsed, false);
+    assert.equal('note' in parsed.targets[0], false);
+});

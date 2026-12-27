@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <!-- Single unified path: 3/4 view upright ears seamlessly merged with rounded head (no outer dark border) -->
+    <path id="catTiltBody"
+          d="M4.2,11.6 L4.2,2.4 Q4.2,0.8 6.0,2.0 L11.4,6.0 L19.6,6.0 L22.8,2.4 Q24.2,1.0 25.2,2.8 L26.6,11.6 C28.2,13.5 29.0,16.2 29.0,19.4 C29.0,26.4 25.0,30.8 17.6,30.8 L13.4,30.8 C6.0,30.8 2.0,26.4 2.0,19.4 C2.0,16.2 2.6,13.5 4.2,11.6 Z"/>
+    <clipPath id="catTiltClip">
+      <use href="#catTiltBody"/>
+    </clipPath>
+  </defs>
+
+  <!-- Clipped 3/4 red cube shading & white horizontal band (solid ears without inner coloring) -->
+  <g clip-path="url(#catTiltClip)">
+    <rect x="0" y="0" width="19.8" height="32" fill="#C6483C"/>
+    <rect x="19.8" y="0" width="12.2" height="32" fill="#9B352D"/>
+    <ellipse cx="14.2" cy="8.4" rx="13.5" ry="5.2" fill="#E45A4A"/>
+    <rect x="0" y="15.8" width="19.8" height="6.0" fill="#F0F2F6"/>
+    <rect x="19.8" y="15.8" width="12.2" height="6.0" fill="#D2D7E0"/>
+  </g>
+
+  <!-- Eyes & round dot nose matching eye size -->
+  <circle cx="14.2" cy="18.8" r="1.5" fill="#181211"/>
+  <circle cx="22.4" cy="18.8" r="1.45" fill="#181211"/>
+  <circle cx="18.6" cy="21.2" r="1.5" fill="#181211"/>
+
+  <!-- 2 bold diagonal black whiskers (prominent on near cheek, shorter on far cheek) -->
+  <g fill="none" stroke="#181211" stroke-linecap="round">
+    <line x1="10.8" y1="18.2" x2="1.2" y2="14.2" stroke-width="2.2"/>
+    <line x1="10.8" y1="21.8" x2="1.2" y2="25.6" stroke-width="2.2"/>
+    <line x1="25.6" y1="18.4" x2="30.8" y2="16.0" stroke-width="1.9"/>
+    <line x1="25.6" y1="21.6" x2="30.8" y2="24.0" stroke-width="1.9"/>
+  </g>
+</svg>

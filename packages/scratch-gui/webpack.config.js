@@ -236,6 +236,18 @@ const buildConfig = baseConfig.clone()
                 to: 'mc-remote-product-config.json'
             },
             {
+                from: 'static/favicon.svg',
+                to: 'favicon.svg'
+            },
+            {
+                from: 'static/favicon.ico',
+                to: 'favicon.ico'
+            },
+            {
+                from: 'static/apple-touch-icon.png',
+                to: 'apple-touch-icon.png'
+            },
+            {
                 from: 'static',
                 to: 'static'
             },

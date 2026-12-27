@@ -28,9 +28,9 @@ npm run local:build -- --os linux --arch x64 --commit <40桁のHEAD>
 
 Node.jsの版と公式archiveのSHA-256は[`local-runtime-lock.json`](../local-runtime-lock.json)で固定し、取得先は`mc-remote/local-inputs/`です。Bridgeは[`tooling-lock.json`](../tooling-lock.json)のOCIから`/app`のJavaScriptとwsを変更せず取り出します。x64／arm64の内容が一致し、ネイティブ依存が無いことを生成時に確認します。利用者はOCIを扱いません。
 
-OS別ZIPは`mc-remote-scratch-LAN-<version>-<os>-<arch>.zip`です。内部は`mc-remote-scratch-LAN/<version>/`で、その直下には`start-mc-remote.*`、`README_ja.md`、`はじめに.html`、`NOTICE_ja.md`を置きます。`はじめに.html`はREADMEと同じ原稿から生成します。実行に必要なファイルは`data/`へまとめ、設定保存後の`settings.json`は起動ファイルの隣にできます。ソースの所在と再構築方法はREADMEに含め、独立したSOURCE文書は置きません。Scratch、Bridge、WireScope、Node.js実行ファイル、identity、ライセンス本文と対応sourceは`data/`にあります。Node.jsのnpmなど、この構成に不要な実行物は同梱しません。Scratchのbuild入力のライセンスも収集します。
+OS別ZIPは`mc-remote-scratch-LAN-<version>-<os>-<arch>.zip`です。内部は`mc-remote-scratch-LAN/<version>/`で、その直下には`start-mc-remote.*`、`README_ja.md`、`はじめに.html`、`NOTICE_ja.md`を置きます。`はじめに.html`はREADMEと同じ原稿から生成します。実行に必要なファイルは`data/`へまとめ、設定保存後の`settings.json`は1階層上の`mc-remote-scratch-LAN/settings.json`（親フォルダー名が一致せず`../settings.json`も無い直展開時は起動ファイルの隣）に保存します。ソースの所在と再構築方法はREADMEに含め、独立したSOURCE文書は置きません。Scratch、Bridge、WireScope、Node.js実行ファイル、identity、ライセンス本文と対応sourceは`data/`にあります。Node.jsのnpmなど、この構成に不要な実行物は同梱しません。Scratchのbuild入力のライセンスも収集します。
 
-OS標準の展開でZIP名の外側フォルダーが増えても、初回は内側の`mc-remote-scratch-LAN`を`HOME/mc-remote/tools/`へコピーします（`2026-12-14-01`）。次版は新しい`<version>`フォルダーだけを同じ場所へ追加し、旧版は残します。版ごとの`settings.json`の自動引き継ぎは未実装です。
+OS標準の展開でZIP名の外側フォルダーが増えても、初回は内側の`mc-remote-scratch-LAN`を`HOME/mc-remote/tools/`へコピーします（`2026-12-14-01`）。次版は新しい`<version>`フォルダーだけを同じ場所へ追加し、旧版は残します。親フォルダー名が`mc-remote-scratch-LAN`に一致するか既に`../settings.json`が存在する場合のみ`../settings.json`を使い（`Downloads/`等への直展開時は`./settings.json`へフォールバック）、`../settings.json`未作成時に兄弟の旧`<version>/settings.json`があれば初回起動時に引き継ぎます（`2026-12-27-02`、未知キーで停止しない互換を維持し、`lan_open`は非永続化）。
 
 Windowsでは、ZIPを展開する前にファイルのプロパティの「許可する」にチェックしてから展開します。その後は`start-mc-remote.cmd`をダブルクリックします。ターミナルで起動する場合は、同じフォルダーをGit Bashで開いて`./start-mc-remote.cmd`を実行します。Smart App Controlをオフにする操作や管理者権限での起動は案内しません。配布物を取得する前にも分かるよう、この一手はRelease本文にも記載します（`2026-10-14-01`）。
 
@@ -44,7 +44,7 @@ WireScopeは同じtooling lockのZIPとdetached manifestを保持し、`data/wir
 
 localhostの設定ページは`http://127.0.0.1:8601/`、Bridgeは`ws://127.0.0.1:8602`、独立WireScopeは`http://127.0.0.1:8603/`です。既定ではすべて`127.0.0.1`だけにbindします。ホストPCの設定画面から「LANに公開する」をONにした場合のみ、Scratch配信（`8601`）と独立WireScope（`8603`）を`0.0.0.0`へホット切替し、オフラインSVG QRコードと物理LAN IPv4 URLを表示します。Bridge（`8602`）は常に`127.0.0.1`に留め、`8601`の`/ws?sandbox=<id>` Upgradeを内部Bridgeへ中継します（same-origin WS）。設定画面（`/`）と設定変更API（`/target`、`/lan-mode`等）はホストPCのloopbackアクセスのみに限定し、非loopbackからの`/`は`/editor/?extension=mcremote`へ誘導し、管理APIは`403`で拒否します。LAN公開時のruntime config（`schema_version: 2`）は`lan_http_mode: true`を付与し、別ポートの`wirescope_url`を返します。Scratchのruntime configへ別originの`wirescope_url`を渡し、接続後のminiから開きます。既存の開発配信とは別ポートです。
 
-接続先を保存すると、Bridgeの接続先allowlist／既定値／TCPポートと、Scratchのruntime configが揃います。設定は起動ファイルの隣の`settings.json`へhostとportだけ保存します。認証とペアリングは従来どおりMcRemoteが扱い、ブラウザに保存するtokenをランチャーへ移しません。接続先を変更する際はScratchのタブを閉じてから設定します。
+接続先を保存すると、Bridgeの接続先allowlist／既定値／TCPポートと、Scratchのruntime configが揃います。設定は`mc-remote-scratch-LAN/settings.json`（親フォルダー名が一致しない直展開時は起動ファイルの隣）へ接続先一覧だけ保存します。認証とペアリングは従来どおりMcRemoteが扱い、ブラウザに保存するtokenをランチャーへ移しません。接続先を変更する際はScratchのタブを閉じてから設定します。
 
 HTTPのHost確認、設定POSTのOrigin確認、JSONの境界検証、公開する静的ファイルのdirectory制限を設けています。Ctrl+CはScratch／WireScopeの配信とBridgeを終了します。使用中ポートは起動エラーとして返し、既存サービスを停止しません。開発・模擬サーバー試験では`MCREMOTE_LOCAL_WEB_PORT`／`MCREMOTE_LOCAL_BRIDGE_PORT`／`MCREMOTE_LOCAL_WIRESCOPE_PORT`で別のlocalhostポートを指定できます。
 
