@@ -3,7 +3,7 @@
   "schema_version": 1,
   "source": {
     "repository": "Naohiro2g/minecraft-remote-tooling",
-    "commit": "1a6bc1a12baff31dd4ac944dad93c8018da763a8"
+    "commit": "531c04f52205eff1c04d94a56b79e4f1c8d597c2"
   },
   "fixture_source": {
     "repository": "Naohiro2g/minecraft-remote-tooling",
@@ -141,30 +141,30 @@
     "scratch_tag": "v2320.0.0b8"
   },
   "artifacts": {
-    "github_run_id": 46145513113,
-    "github_artifact_id": 15263542240,
-    "github_artifact_digest": "sha256:cdb4f5ba598336a9a692ed55192ceebd5d90cb760c26ab9b37fb330fd3dc28d5",
-    "bridge_digest": "sha256:b3aa637036fdb7b95a313d653b77fddd32248e17a5422bc9dba316c8fccdb9c0",
+    "github_run_id": 52048402837,
+    "github_artifact_id": 17951078139,
+    "github_artifact_digest": "sha256:7a08c6ce315b5354ac3142a3e44d744c7e9dd5bbdf50f68fd567804cc022920b",
+    "bridge_digest": "sha256:81d624bcaf72afa94ba2b66dea32275a984f41a4d54bd27673e875e417ad0b85",
     "files": [
       {
         "file": "bridge.oci.tar",
-        "bytes": 114626048,
-        "sha256": "1264bee4ca4c000ba27498e0d6bb804898e495169246d1756790d283967faafa"
+        "bytes": 114631168,
+        "sha256": "b7c5de1a92cd8c4dc2f8072f0a2f734e81984bfdf3e217ad975c8bda9ed5a77e"
       },
       {
         "file": "candidate-manifest.json",
-        "bytes": 972,
-        "sha256": "20c18f5ee94435eef1126061ba36b12170d20b9c3bf016813ace7987b77cc9e0"
+        "bytes": 973,
+        "sha256": "f7ac252066f514baf12d0635a3d3ab496b0fd8e67935d3a2833adb6f15aa5f2c"
       },
       {
         "file": "wirescope-app.manifest.json",
-        "bytes": 2339,
-        "sha256": "105f61b4d2c8bcac382228541c7067bcd901969574e133212ad65cd4ef537091"
+        "bytes": 2786,
+        "sha256": "cef9c9e037739aaae7bd611b60c0819c82dc031faf0fb1e20c3db8099045d88a"
       },
       {
         "file": "wirescope-app.zip",
-        "bytes": 85269,
-        "sha256": "09a62fc044ccd933614dc6a2cdf5c53b368202d450abd3d66680468b06268a1c"
+        "bytes": 101467,
+        "sha256": "793c72854c3f9524533745b03d7d35613982e124acfa12b14ba6954752314d37"
       }
     ]
   }
