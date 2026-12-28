@@ -248,6 +248,10 @@ const buildConfig = baseConfig.clone()
                 to: 'apple-touch-icon.png'
             },
             {
+                from: 'static/ogp.jpg',
+                to: 'ogp.jpg'
+            },
+            {
                 from: 'static',
                 to: 'static'
             },

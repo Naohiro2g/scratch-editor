@@ -8,6 +8,7 @@ import locales from 'scratch-l10n';
 import check from './check.svg';
 import {MenuItem, Submenu} from '../menu/menu.jsx';
 import languageIcon from '../language-selector/language-icon.svg';
+import {persistMcRemoteLanguage} from '../../lib/detect-locale.js';
 import {selectLocale} from '../../reducers/locales.js';
 import useMenuNavigation from '../../hooks/use-menu-navigation';
 
@@ -134,6 +135,7 @@ const mapStateToProps = state => ({
 
 const mapDispatchToProps = dispatch => ({
     onChangeLanguage: locale => {
+        persistMcRemoteLanguage(locale);
         dispatch(selectLocale(locale));
     }
 });
