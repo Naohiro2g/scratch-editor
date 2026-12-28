@@ -4,7 +4,41 @@ import path from 'path';
 import mcremoteMessages from '../../../src/lib/mcremote-l10n';
 import {initLocale, localesInitialState} from '../../../src/reducers/locales';
 
-describe('McRemote Japanese localization', () => {
+const SUPPORTED_LOCALES = [
+    'ja', 'ja-Hira', 'it', 'es', 'fr', 'de',
+    'nl', 'sv', 'pt-br', 'hi', 'zh-tw', 'zh-cn'
+];
+
+const extractBracketTokens = function (message) {
+    return Array.from(
+        message.matchAll(/\[([A-Z0-9_]+)\]/g),
+        (...[match]) => match[1]
+    ).sort();
+};
+
+const extractIcuTokens = function (message) {
+    return Array.from(new Set(Array.from(
+        message.matchAll(/\{([a-zA-Z0-9_]+)(?:\s*,|\})/g),
+        (...[match]) => match[1]
+    ))).sort();
+};
+
+describe('McRemote localization', () => {
+    test('defines the same non-empty message keys across all 12 non-English target locales', () => {
+        expect(Object.keys(mcremoteMessages)).toEqual(SUPPORTED_LOCALES);
+        const jaKeys = Object.keys(mcremoteMessages.ja).sort();
+        expect(jaKeys.length).toBe(268);
+
+        for (const locale of SUPPORTED_LOCALES) {
+            expect(Object.keys(mcremoteMessages[locale]).sort()).toEqual(jaKeys);
+            for (const id of jaKeys) {
+                const value = mcremoteMessages[locale][id];
+                expect(typeof value).toBe('string');
+                expect(value.trim().length).toBeGreaterThan(0);
+            }
+        }
+    });
+
     test('covers the extension, connection, blocks, picker, and WireScope mini', () => {
         expect(mcremoteMessages.ja).toMatchObject({
             'gui.extension.mcremote.description':
@@ -43,23 +77,33 @@ describe('McRemote Japanese localization', () => {
         });
     });
 
-    test('covers every learner-facing message declared by the McRemote VM extension', () => {
+    test('covers every learner-facing message and preserves placeholders across all locales', () => {
         const extensionSource = fs.readFileSync(path.resolve(
             __dirname,
             '../../../../scratch-vm/src/extensions/scratch3_mcremote/index.js'
         ), 'utf8');
         const messageIds = Array.from(extensionSource.matchAll(/id: '(mcremote[^']+)'/g), (...[match]) => match[1])
             .filter((...[id]) => id !== 'mcremote.categoryName');
+        const jaKeys = Object.keys(mcremoteMessages.ja);
 
         expect(messageIds.length).toBeGreaterThan(0);
-        for (const locale of ['ja', 'ja-Hira']) {
+        for (const locale of SUPPORTED_LOCALES) {
             for (const id of messageIds) {
                 expect(Object.prototype.hasOwnProperty.call(mcremoteMessages[locale], id)).toBe(true);
+            }
+            for (const id of jaKeys) {
+                if (id.startsWith('mcremote.')) {
+                    expect(extractBracketTokens(mcremoteMessages[locale][id]))
+                        .toEqual(extractBracketTokens(mcremoteMessages.ja[id]));
+                } else {
+                    expect(extractIcuTokens(mcremoteMessages[locale][id]))
+                        .toEqual(extractIcuTokens(mcremoteMessages.ja[id]));
+                }
             }
         }
     });
 
-    test('formats coordinate axes with a spaced colon directly before their inputs in Japanese', () => {
+    test('formats coordinate axes with a spaced colon directly before their inputs in all locales', () => {
         const coordinateMessageIds = [
             'mcremote.setBlock',
             'mcremote.setBlocks',
@@ -79,47 +123,53 @@ describe('McRemote Japanese localization', () => {
             'mcremote.setPlayerPose',
             'mcremote.setPlayerXYZ'
         ];
-        for (const locale of ['ja', 'ja-Hira']) {
+        for (const locale of SUPPORTED_LOCALES) {
             for (const id of coordinateMessageIds) {
                 expect(mcremoteMessages[locale][id]).toMatch(/\bx :\[X(?:1)?\]/);
             }
         }
     });
 
-    test('provides kanji-free translations for the Japanese Hiragana locale', () => {
+    test('provides Easy Japanese kanji-free spaced translations for the Japanese Hiragana locale', () => {
         expect(mcremoteMessages['ja-Hira']).toMatchObject({
             'gui.extension.mcremote.description':
-                'まいんくらふとのせかいと、そうほうこうでつながり、じどうけんちくや、じどうえんそうをしたり、イベントをかんじとる。',
+                'Minecraft の せかいと おたがいに つながり、' +
+                'じどうで たてものを つくったり おんがくを ならしたり、イベントを うけとる。',
             'gui.menuBar.mcremoteConnection': 'せつぞくさき',
-            'gui.mcremote.wireScope.statusDisconnected': 'まだ、せつぞくまえ',
-            'gui.mcremote.wireScope.statusPairing': 'ペアリングまち',
+            'gui.mcremote.wireScope.statusDisconnected': 'まだ つながって いません',
+            'gui.mcremote.wireScope.statusPairing': 'ペアリング まち',
             'gui.mcremote.wireScope.connectButton': 'せつぞくする',
             'gui.mcremote.wireScope.switchButton': 'きりかえる',
-            'gui.mcremote.wireScope.forgetButton': 'ほぞんしたペアリングをけす',
+            'gui.mcremote.wireScope.forgetButton': 'ほぞんした ペアリングを けす',
+            'gui.mcremote.server.unity': '.NET はこにわ',
             'mcremote.connect': 'せつぞくする',
             'mcremote.particleReceiver.self': 'じぶんだけ',
             'mcremote.soundReceiver.self': 'じぶんだけ',
-            'mcremote.setDimension': 'けんちくするじげんを [DIMENSION] にする',
+            'mcremote.setDimension': 'たてものを つくる せかいを [DIMENSION] にする',
             'mcremote.setBuildMode':
-                'けんちくモードを [MODE] にする（TRACEのまちじかん [TRACE_DELAY] びょう）',
-            'mcremote.flushBuildCommands': 'おくったブロックせっちがおわるまでまつ',
-            'mcremote.playerDirection': 'プレイヤーのむき [AXIS]',
-            'mcremote.setPlayerDirection': 'プレイヤーのむきを x[X]  y[Y]  z[Z] にする',
-            'mcremote.entityDirection': 'エンティティ [HANDLE] のむき [AXIS]',
-            'mcremote.setEntityDirection': 'エンティティ [HANDLE] のむきを x[X]  y[Y]  z[Z] にする',
-            'mcremote.strikeLightning': 'かみなりを x :[X]  y :[Y]  z :[Z] におとす'
+                'たてもの モードを [MODE] にする（TRACE の まちじかん [TRACE_DELAY] びょう）',
+            'mcremote.flushBuildCommands': 'おくった ブロック おきが おわるまで まつ',
+            'mcremote.playerDirection': 'プレイヤーの むき [AXIS]',
+            'mcremote.setPlayerDirection': 'プレイヤーの むきを x[X]  y[Y]  z[Z] にする',
+            'mcremote.entityDirection': 'エンティティ [HANDLE] の むき [AXIS]',
+            'mcremote.setEntityDirection': 'エンティティ [HANDLE] の むきを x[X]  y[Y]  z[Z] にする',
+            'mcremote.strikeLightning': 'かみなりを x :[X]  y :[Y]  z :[Z] に おとす'
         });
+        expect(mcremoteMessages['ja-Hira']['gui.extension.mcremote.description']).toContain('Minecraft');
         for (const message of Object.values(mcremoteMessages['ja-Hira'])) {
             expect(message).not.toMatch(/[\u3400-\u9fff]/u);
         }
     });
 
-    test('merges Scratch and McRemote messages into the Japanese Hiragana locale', () => {
-        const localeState = initLocale(localesInitialState, 'ja-Hira');
+    test('merges Scratch and McRemote messages into every supported non-English locale', () => {
+        for (const locale of SUPPORTED_LOCALES) {
+            const localeState = initLocale(localesInitialState, locale);
 
-        expect(localeState.locale).toBe('ja-Hira');
-        expect(localeState.messages['gui.menuBar.edit']).toBe('へんしゅう');
-        expect(localeState.messages['gui.extensionLibrary.chooseAnExtension']).toBe('かくちょうきのうをえらぶ');
-        expect(localeState.messages['mcremote.connect']).toBe('せつぞくする');
+            expect(localeState.locale).toBe(locale);
+            expect(localeState.messages['mcremote.connect']).toBe(mcremoteMessages[locale]['mcremote.connect']);
+        }
+        const jaHiraState = initLocale(localesInitialState, 'ja-Hira');
+        expect(jaHiraState.messages['gui.menuBar.edit']).toBe('へんしゅう');
+        expect(jaHiraState.messages['gui.extensionLibrary.chooseAnExtension']).toBe('かくちょうきのうをえらぶ');
     });
 });
