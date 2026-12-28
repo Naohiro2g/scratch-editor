@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
-import {validateLock, verifyBytes} from './acquire-mcremote-tooling.mjs';
+import {fetchRawBytes, validateLock, verifyBytes} from './acquire-mcremote-tooling.mjs';
 
 const bytes = Buffer.from('fixture\n');
 const record = {
@@ -108,4 +108,65 @@ test('acquisition copies and verifies the fixture license using the independent 
     writeFileSync(join(destination, 'LICENSE'), Buffer.from(license.toString().replace('MIT', 'mit')));
     assert.throws(() => execFileSync(process.execPath, [script, '--fixtures'], {stdio: 'pipe'}),
         /tooling file identity mismatch: packages\/protocol\/test\/fixtures\/LICENSE/);
+});
+
+test('fetchRawBytes retries transient HTTP and network failures with backoff and Retry-After', async () => {
+    const delays = [];
+    const responses = [
+        new Response('unavailable', {status: 503}),
+        new Response('rate limited', {status: 429, headers: {'retry-after': '2'}}),
+        new TypeError('fetch failed'),
+        new Response(bytes, {status: 200})
+    ];
+    let calls = 0;
+    const result = await fetchRawBytes('https://example.invalid/fixture', 'download failed: x', {
+        fetchImpl: async () => {
+            const next = responses[calls++];
+            if (next instanceof Error) throw next;
+            return next;
+        },
+        sleep: async ms => delays.push(ms),
+        random: () => 0.5,
+        baseDelayMs: 500
+    });
+    assert.deepEqual(result, bytes);
+    assert.equal(calls, 4);
+    assert.deepEqual(delays, [625, 2000, 2125]);
+});
+
+test('fetchRawBytes fails immediately on 404 without retrying', async () => {
+    const delays = [];
+    let calls = 0;
+    await assert.rejects(
+        fetchRawBytes('https://example.invalid/missing', 'download failed: missing', {
+            fetchImpl: async () => {
+                calls++;
+                return new Response('missing', {status: 404});
+            },
+            sleep: async ms => delays.push(ms)
+        }),
+        /^Error: download failed: missing HTTP 404$/
+    );
+    assert.equal(calls, 1);
+    assert.deepEqual(delays, []);
+});
+
+test('fetchRawBytes fails after exhausting transient 503 retries', async () => {
+    const delays = [];
+    let calls = 0;
+    await assert.rejects(
+        fetchRawBytes('https://example.invalid/down', 'download failed: down', {
+            fetchImpl: async () => {
+                calls++;
+                return new Response('down', {status: 503});
+            },
+            sleep: async ms => delays.push(ms),
+            random: () => 0,
+            maxAttempts: 4,
+            baseDelayMs: 500
+        }),
+        /^Error: download failed: down HTTP 503$/
+    );
+    assert.equal(calls, 4);
+    assert.deepEqual(delays, [500, 1000, 2000]);
 });

@@ -8,6 +8,71 @@ const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const cache = join(repository, 'mc-remote/tooling');
 const expectedRepository = 'Naohiro2g/minecraft-remote-tooling';
 const artifactFiles = ['wirescope-app.zip', 'wirescope-app.manifest.json', 'bridge.oci.tar', 'candidate-manifest.json'];
+const RETRYABLE_HTTP_STATUSES = new Set([429, 500, 502, 503, 504]);
+const MAX_RETRY_DELAY_MS = 10000;
+const defaultSleep = ms => new Promise(resolveSleep => setTimeout(resolveSleep, ms));
+
+const retryDelayMs = (response, attempt, baseDelayMs, random) => {
+    const retryAfter = response?.headers?.get?.('retry-after');
+    if (retryAfter) {
+        const trimmed = retryAfter.trim();
+        if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
+            return Math.min(Math.ceil(Number(trimmed) * 1000), MAX_RETRY_DELAY_MS);
+        }
+        const dateMs = Date.parse(trimmed);
+        if (!Number.isNaN(dateMs)) {
+            return Math.min(Math.max(0, dateMs - Date.now()), MAX_RETRY_DELAY_MS);
+        }
+    }
+    const exponential = baseDelayMs * (2 ** (attempt - 1));
+    const jitter = Math.floor(random() * Math.max(1, Math.floor(baseDelayMs / 2)));
+    return Math.min(exponential + jitter, MAX_RETRY_DELAY_MS);
+};
+
+export const fetchRawBytes = async (url, label, options = {}) => {
+    const {
+        fetchImpl = fetch,
+        sleep = defaultSleep,
+        random = Math.random,
+        maxAttempts = 4,
+        baseDelayMs = 500,
+        timeoutMs = 15000
+    } = options;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        let response;
+        try {
+            response = await fetchImpl(url, {signal: AbortSignal.timeout(timeoutMs)});
+        } catch (error) {
+            if (attempt === maxAttempts) {
+                throw new Error(`${label} ${error.message}`, {cause: error});
+            }
+            await sleep(retryDelayMs(null, attempt, baseDelayMs, random));
+            continue;
+        }
+        if (!response.ok) {
+            if (!RETRYABLE_HTTP_STATUSES.has(response.status) || attempt === maxAttempts) {
+                throw new Error(`${label} HTTP ${response.status}`);
+            }
+            try {
+                await response.body?.cancel?.();
+            } catch {
+                // Ignore cancel failure before retrying a transient HTTP response.
+            }
+            await sleep(retryDelayMs(response, attempt, baseDelayMs, random));
+            continue;
+        }
+        try {
+            return Buffer.from(await response.arrayBuffer());
+        } catch (error) {
+            if (attempt === maxAttempts) {
+                throw new Error(`${label} ${error.message}`, {cause: error});
+            }
+            await sleep(retryDelayMs(null, attempt, baseDelayMs, random));
+        }
+    }
+    throw new Error(`${label} exhausted retry attempts`);
+};
+
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
 export const validateLock = lock => {
@@ -77,9 +142,10 @@ const acquireFixtures = async (lock, sourceDirectory) => {
         let bytes;
         if (sourceDirectory) bytes = readFileSync(join(sourceDirectory, entry.path));
         else {
-            const response = await fetch(`https://raw.githubusercontent.com/${source.repository}/${source.commit}/${entry.path}`);
-            if (!response.ok) throw new Error(`tooling fixture download failed: ${entry.path} HTTP ${response.status}`);
-            bytes = Buffer.from(await response.arrayBuffer());
+            bytes = await fetchRawBytes(
+                `https://raw.githubusercontent.com/${source.repository}/${source.commit}/${entry.path}`,
+                `tooling fixture download failed: ${entry.path}`
+            );
         }
         writeVerified(entry, bytes, destination);
     }
