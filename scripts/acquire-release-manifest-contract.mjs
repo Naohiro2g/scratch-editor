@@ -2,7 +2,7 @@ import {execFileSync} from 'node:child_process';
 import {chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {verifyBytes} from './acquire-mcremote-tooling.mjs';
+import {fetchRawBytes, verifyBytes} from './acquire-mcremote-tooling.mjs';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const paths = [
@@ -31,11 +31,10 @@ export const validateContractLock = lock => {
     return lock;
 };
 
-const downloadRemote = async (source, path) => {
-    const response = await fetch(`https://raw.githubusercontent.com/${source.repository}/${source.commit}/${path}`);
-    if (!response.ok) throw new Error(`release manifest contract download failed: ${path} HTTP ${response.status}`);
-    return Buffer.from(await response.arrayBuffer());
-};
+const downloadRemote = (source, path) => fetchRawBytes(
+    `https://raw.githubusercontent.com/${source.repository}/${source.commit}/${path}`,
+    `release manifest contract download failed: ${path}`
+);
 
 export const acquireContract = async ({lock, destination, sourceDirectory, download = downloadRemote}) => {
     validateContractLock(lock);
