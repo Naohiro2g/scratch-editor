@@ -29,6 +29,14 @@ describe('Localization', () => {
         driver = getDriver();
     });
 
+    afterEach(async () => {
+        try {
+            await driver.executeScript('window.localStorage.removeItem("mc_remote_lang");');
+        } catch {
+            // Ignore when no page with localStorage access is loaded.
+        }
+    });
+
     afterAll(async () => {
         await driver.quit();
     });
@@ -43,6 +51,8 @@ describe('Localization', () => {
         await clickXpath(SETTINGS_MENU_XPATH);
         await clickText('Language', scope.menuBar);
         await clickText('Deutsch');
+        const savedLang = await driver.executeScript('return window.localStorage.getItem("mc_remote_lang");');
+        expect(savedLang).toEqual('de');
 
         // Make sure the blocks are translating
         await clickBlocksCategory('Fühlen'); // Sensing category in German & wait for scroll

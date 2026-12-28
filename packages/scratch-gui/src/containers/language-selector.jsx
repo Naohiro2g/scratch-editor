@@ -2,6 +2,7 @@ import bindAll from 'lodash.bindall';
 import PropTypes from 'prop-types';
 import React from 'react';
 import {connect} from 'react-redux';
+import {persistMcRemoteLanguage} from '../lib/detect-locale.js';
 import {selectLocale} from '../reducers/locales';
 
 import LanguageSelectorComponent from '../components/language-selector/language-selector.jsx';
@@ -17,6 +18,7 @@ class LanguageSelector extends React.Component {
     handleChange (e) {
         const newLocale = e.target.value;
         if (this.props.messagesByLocale[newLocale]) {
+            persistMcRemoteLanguage(newLocale);
             this.props.onChangeLanguage(newLocale);
             document.documentElement.lang = newLocale;
         }

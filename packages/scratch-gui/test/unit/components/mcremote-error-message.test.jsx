@@ -35,8 +35,8 @@ test('keeps non-dotnet server names verbatim on unsupported methods', () => {
 test.each([
     ['en', 'mc-remote-unity-sandbox', /\.NET sandbox/],
     ['en', 'mc-remote-dotnet-sandbox', /\.NET sandbox/],
-    ['ja-Hira', 'mc-remote-unity-sandbox', /\.NETはこにわ/],
-    ['ja-Hira', 'mc-remote-dotnet-sandbox', /\.NETはこにわ/]
+    ['ja-Hira', 'mc-remote-unity-sandbox', /\.NET はこにわ/],
+    ['ja-Hira', 'mc-remote-dotnet-sandbox', /\.NET はこにわ/]
 ])('uses the .NET sandbox label for %s on %s unsupported method errors',
     (locale, serverName, expected) => {
         renderWithIntl(<ErrorMessage
@@ -121,7 +121,9 @@ test('copies the cause, server info, target, and JSON together', async () => {
 
 test.each([
     ['ja', messages.ja, /保存したペアリングを消す.*接続する/],
-    ['ja-Hira', messages['ja-Hira'], /ほぞんしたペアリングをけす.*せつぞくする/],
+    ['ja-Hira', messages['ja-Hira'], /ほぞんした ペアリングを けす.*せつぞくする/],
+    ['de', messages.de, /Gespeicherte Kopplung vergessen.*Verbinden/],
+    ['zh-tw', messages['zh-tw'], /清除已儲存的配對.*連線/],
     ['en', messages.en, /Forget saved pairing.*Connect/]
 ])('explains how to forget a previous player token on permission_denied (%s)', (locale, localeMessages, expected) => {
     renderWithIntl(<ErrorMessage

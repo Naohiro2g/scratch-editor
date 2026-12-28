@@ -57,7 +57,7 @@ describe('WireScopePanel', () => {
             sourceKind: 'scratch'
         }, {}, 'ja-Hira');
 
-        expect(screen.getByRole('status', {name: 'じょうたい: まだ、せつぞくまえ'})).toBeInTheDocument();
+        expect(screen.getByRole('status', {name: 'じょうたい: まだ つながって いません'})).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'せつぞくする'})).toBeInTheDocument();
 
         rerenderPanel({
@@ -66,7 +66,7 @@ describe('WireScopePanel', () => {
             displayAlias: 'MOSS-ORBIT-27'
         });
 
-        expect(screen.getByRole('status', {name: 'じょうたい: ペアリングまち'})).toBeInTheDocument();
+        expect(screen.getByRole('status', {name: 'じょうたい: ペアリング まち'})).toBeInTheDocument();
     });
 
     test('renders English labels and inline button chip guidance', () => {
@@ -298,7 +298,9 @@ describe('WireScopePanel', () => {
         ['connected', 'ja', '保存したペアリングを消す'],
         ['closed', 'ja', '保存したペアリングを消す'],
         ['error', 'ja', '保存したペアリングを消す'],
-        ['error', 'ja-Hira', 'ほぞんしたペアリングをけす'],
+        ['error', 'ja-Hira', 'ほぞんした ペアリングを けす'],
+        ['error', 'pt-br', 'Esquecer pareamento salvo'],
+        ['error', 'de', 'Gespeicherte Kopplung vergessen'],
         ['error', 'en', 'Forget saved pairing']
     ])('shows forget button in %s (%s) when a token is saved and invokes callback', (status, locale, label) => {
         const onForgetSessionToken = jest.fn();
