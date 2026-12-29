@@ -3,7 +3,7 @@
   "schema_version": 1,
   "source": {
     "repository": "Naohiro2g/minecraft-remote-tooling",
-    "commit": "531c04f52205eff1c04d94a56b79e4f1c8d597c2"
+    "commit": "94b086e7239741004ead75756ace3b1490a3ca48"
   },
   "fixture_source": {
     "repository": "Naohiro2g/minecraft-remote-tooling",
@@ -141,30 +141,30 @@
     "scratch_tag": "v2320.0.0b8"
   },
   "artifacts": {
-    "github_run_id": 52048402837,
-    "github_artifact_id": 17951078139,
-    "github_artifact_digest": "sha256:7a08c6ce315b5354ac3142a3e44d744c7e9dd5bbdf50f68fd567804cc022920b",
-    "bridge_digest": "sha256:81d624bcaf72afa94ba2b66dea32275a984f41a4d54bd27673e875e417ad0b85",
+    "github_run_id": 52436601201,
+    "github_artifact_id": 18111285785,
+    "github_artifact_digest": "sha256:8d360da7d42d001844439deabc6fdb30b0b2577ef704e6fcee7ec5d6e158bfaf",
+    "bridge_digest": "sha256:8c1cd7aa814d75a420fd786e937e868c535e583ee684a0852712ce9a438a6a24",
     "files": [
       {
         "file": "bridge.oci.tar",
-        "bytes": 114631168,
-        "sha256": "b7c5de1a92cd8c4dc2f8072f0a2f734e81984bfdf3e217ad975c8bda9ed5a77e"
+        "bytes": 114626048,
+        "sha256": "30059a18262f1ea72c07c181f7407175e6a76e6069700382e72d19791e4befc8"
       },
       {
         "file": "candidate-manifest.json",
         "bytes": 973,
-        "sha256": "f7ac252066f514baf12d0635a3d3ab496b0fd8e67935d3a2833adb6f15aa5f2c"
+        "sha256": "e2d43cb256adca992b235b0a72851d678644b0c59c635fda8622f1bd0b8c6812"
       },
       {
         "file": "wirescope-app.manifest.json",
-        "bytes": 2786,
-        "sha256": "cef9c9e037739aaae7bd611b60c0819c82dc031faf0fb1e20c3db8099045d88a"
+        "bytes": 2931,
+        "sha256": "716124cde6345edeb026368d230c50a45f4a987f5c0ed8ffbf6074fd3e48b7e5"
       },
       {
         "file": "wirescope-app.zip",
-        "bytes": 101467,
-        "sha256": "793c72854c3f9524533745b03d7d35613982e124acfa12b14ba6954752314d37"
+        "bytes": 199652,
+        "sha256": "77b45b8b9fadfa2614ae6be8bdb2a13f64c915655fd55c9521054a2676f68bef"
       }
     ]
   }
